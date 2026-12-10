@@ -15,6 +15,20 @@ const PROMISES = [
   { icon: KeyRound, title: "Un código solo para ti.", body: "Al enviar recibes un código privado para consultar el estado. No lo guardamos en texto: si lo pierdes, no podemos recuperarlo." },
 ];
 
+function PromiseItem({ icon: Icon, title, body, className = "" }: (typeof PROMISES)[number] & { className?: string }) {
+  return (
+    <li className={`flex flex-wrap items-start gap-5 ${className}`}>
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ember/10 text-ember">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-[1.25rem] leading-snug font-bold text-ink">{title}</h3>
+        <p className="mt-1.5 text-[1rem] leading-relaxed text-ink-soft">{body}</p>
+      </div>
+    </li>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -61,18 +75,20 @@ export default function Home() {
 
           {/* What you can report */}
           <section aria-labelledby="que-contar" className="relative mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-            <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-              <div>
+            <div className="grid gap-10 lg:gap-12">
+              <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
                 <h2 id="que-contar" className="text-[2.2rem] leading-[1.02] font-extrabold text-white sm:text-[2.9rem]">
                   Si te pasó, o lo viste, se puede contar.
                 </h2>
-                <p className="mt-5 max-w-md text-[1.08rem] leading-relaxed text-cream">
+                <p className="max-w-md text-[1.08rem] leading-relaxed text-cream">
                   OFF CAMPUS recibe situaciones que afectan la convivencia en la universidad. No decide culpables: hace que lo ocurrido llegue a personas que pueden revisarlo.
                 </p>
               </div>
-              <ul className="divide-y divide-white/25 border-y border-white/25">
+              {/* One column on mobile; two on desktop. Each row carries its own
+                  top rule so both columns stay aligned. */}
+              <ul className="grid border-b border-white/25 lg:grid-cols-2 lg:gap-x-16">
                 {CATEGORIES.map((c) => (
-                  <li key={c.value} className="group flex items-baseline gap-4 py-4">
+                  <li key={c.value} className="group flex items-baseline gap-4 border-t border-white/25 py-4 lg:last:odd:col-span-2 lg:last:odd:justify-center">
                     <Spark className="size-3.5 shrink-0 translate-y-0.5 transition-transform duration-500 group-hover:rotate-90" />
                     <div>
                       <p className="font-display text-[1.3rem] leading-tight font-bold text-white sm:text-[1.45rem]">{c.label}</p>
@@ -115,7 +131,7 @@ export default function Home() {
       <section aria-labelledby="privacidad-title" className="field-flat px-4 pb-24 sm:px-8">
         <div className="note paper note-long on-paper mx-auto max-w-6xl px-6 py-14 sm:px-12 sm:py-20">
           <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-            <div className="lg:sticky lg:top-10 lg:self-start">
+            <div>
               <h2 id="privacidad-title" className="text-[2.3rem] leading-[1.02] font-extrabold text-ink sm:text-[3rem]">
                 Lo que escribes no se publica.
               </h2>
@@ -126,18 +142,23 @@ export default function Home() {
               <Link href="/privacidad" className="mt-6 inline-flex items-center gap-1.5 font-semibold text-ember">
                 Leer la política de privacidad <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
+              {/* On desktop the last promise fills the space under the intro so
+                  both columns end at a similar height. */}
+              <ul className="mt-10 hidden border-t-2 border-dashed border-crease pt-8 lg:block">
+                <PromiseItem {...PROMISES[PROMISES.length - 1]} />
+              </ul>
             </div>
-            <ul className="space-y-0">
-              {PROMISES.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="flex gap-5 border-b-2 border-dashed border-crease py-6 first:pt-0 last:border-0">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ember/10 text-ember">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3 className="text-[1.25rem] leading-snug font-bold text-ink">{title}</h3>
-                    <p className="mt-1.5 text-[1rem] leading-relaxed text-ink-soft">{body}</p>
-                  </div>
-                </li>
+            {/* On desktop the four rows share the column height equally, so the list
+                ends level with the left column instead of leaving a gap. */}
+            <ul className="lg:grid lg:grid-rows-4">
+              {PROMISES.map((p, i) => (
+                <PromiseItem
+                  key={p.title}
+                  {...p}
+                  className={`border-b-2 border-dashed border-crease py-6 first:pt-0 last:border-0 lg:content-center lg:first:content-start ${
+                    i === PROMISES.length - 1 ? "lg:hidden" : i === PROMISES.length - 2 ? "lg:content-end lg:border-0 lg:pb-0" : ""
+                  }`}
+                />
               ))}
             </ul>
           </div>
@@ -146,8 +167,10 @@ export default function Home() {
 
       {/* Close */}
       <section aria-labelledby="cierre-title" className="field-flat">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 px-5 py-20 text-center sm:px-8">
-          <div>
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 px-5 pt-8 pb-28 text-center sm:px-8 sm:pb-36">
+          <div className="relative">
+            <SparkCluster className="absolute -top-10 -left-14 hidden w-14 -scale-x-100 sm:block" />
+            <SparkCluster className="absolute -right-16 -bottom-4 hidden w-12 sm:block" />
             <h2 id="cierre-title" className="text-[2.3rem] leading-[1.02] font-extrabold text-white sm:text-[3.2rem]">
               ¿Te pasó algo?
             </h2>
@@ -163,6 +186,11 @@ export default function Home() {
               Consultar mi reporte
             </ButtonLink>
           </div>
+          <ul className="hand flex flex-wrap justify-center gap-x-6 gap-y-1 text-[1.2rem] text-white/90" aria-label="Lo esencial">
+            <li className="flex items-center gap-1.5"><Spark className="size-3" />sin crear cuenta</li>
+            <li className="flex items-center gap-1.5"><Spark className="size-3" />anónimo si prefieres</li>
+            <li className="flex items-center gap-1.5"><Spark className="size-3" />código privado</li>
+          </ul>
         </div>
       </section>
       <SiteFooter />
