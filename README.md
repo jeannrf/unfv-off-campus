@@ -14,7 +14,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · component
 
 ```bash
 npm install
-cp .env.example .env.local   # completa los valores (ver DEPLOYMENT.md)
+cp .env.example .env.local   # completa los valores (ver docs/DEPLOYMENT.md)
 npm run dev                  # http://localhost:3000
 ```
 
@@ -42,10 +42,11 @@ src/proxy.ts             CSP con nonce, cabeceras de seguridad, refresco de sesi
 supabase/migrations/     esquema, RLS, funciones y bucket privado (SQL versionado)
 tests/db/                pruebas de autorización contra las migraciones reales
 scripts/                 bootstrap del primer super_admin, pruebas de BD
+docs/                    documentación técnica; docs/design/ producto y sistema visual
 ```
 
 ## Documentación
 
-[ARCHITECTURE](ARCHITECTURE.md) · [DATABASE](DATABASE.md) · [SECURITY](SECURITY.md) · [PERMISSIONS](PERMISSIONS.md) · [API](API.md) · [DEPLOYMENT](DEPLOYMENT.md) · [PRIVACY](PRIVACY.md) · [CONTRIBUTING](CONTRIBUTING.md)
+[Arquitectura](docs/ARCHITECTURE.md) · [Base de datos](docs/DATABASE.md) · [Seguridad](docs/SECURITY.md) · [Permisos](docs/PERMISSIONS.md) · [API](docs/API.md) · [Despliegue](docs/DEPLOYMENT.md) · [Privacidad](docs/PRIVACY.md) · [Contribuir](docs/CONTRIBUTING.md)
 
-Diseño: el contexto de producto está en `PRODUCT.md` y la dirección visual («Papelito doblado», paleta naranja del Innovation Challenge) en `.impeccable/surfaces/`.
+Diseño: el contexto de producto está en [docs/design/PRODUCT.md](docs/design/PRODUCT.md) y el sistema visual («Papelito doblado», paleta naranja del Innovation Challenge) en [docs/design/DESIGN.md](docs/design/DESIGN.md).

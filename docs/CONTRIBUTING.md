@@ -30,4 +30,4 @@ npm run test:db   # obligatorio si tocas supabase/migrations o permisos
 
 ## Diseño
 
-La dirección visual («Papelito doblado») y sus reglas están en `.impeccable/surfaces/` y `PRODUCT.md`. Colores en `src/app/globals.css` (`@theme`). Texto blanco o crema solo sobre ember (`#C4401A`) o más oscuro; nunca sobre el naranja claro.
+La dirección visual («Papelito doblado») y sus reglas están en [design/DESIGN.md](design/DESIGN.md) y [design/PRODUCT.md](design/PRODUCT.md). Colores en `src/app/globals.css` (`@theme`). Texto blanco o crema solo sobre ember (`#C4401A`) o más oscuro; nunca sobre el naranja claro.

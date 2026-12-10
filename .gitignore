@@ -43,7 +43,12 @@ next-env.d.ts
 !.env.example
 
 # impeccable runtime
-.impeccable/questions/
-.impeccable/review/
-.impeccable/mocks/
-.impeccable/config.local.json
+
+# Local AI/design tooling (not part of the app)
+/.claude/
+/.impeccable/
+/AGENTS.md
+/CLAUDE.md
+# Root links to docs/design/*.md, only for the impeccable design tool
+/PRODUCT.md
+/DESIGN.md
