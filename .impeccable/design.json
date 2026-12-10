@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T07:09:43.463959+00:00",
+  "title": "Design System: OFF CAMPUS",
+  "extensions": {
+    "colorMeta": {
+      "ember": {
+        "role": "primary",
+        "displayName": "Ember Field",
+        "canonical": "#c4401a",
+        "tonalRamp": [
+          "#381c14",
+          "#632c1c",
+          "#923a20",
+          "#d6481f",
+          "#df7353",
+          "#e1a18e",
+          "#eacbc3",
+          "#f7f0ed"
+        ]
+      },
+      "ember-deep": {
+        "role": "primary",
+        "displayName": "Deep Ember",
+        "canonical": "#a9360f",
+        "tonalRamp": [
+          "#3a1d13",
+          "#662d19",
+          "#983a1b",
+          "#df4916",
+          "#e5744d",
+          "#e5a18a",
+          "#ecccc1",
+          "#f8f0ed"
+        ]
+      },
+      "flame": {
+        "role": "primary",
+        "displayName": "Flame",
+        "canonical": "#dc5a22",
+        "tonalRamp": [
+          "#371f15",
+          "#62321e",
+          "#904423",
+          "#d25823",
+          "#db7f57",
+          "#dfa890",
+          "#e9cfc3",
+          "#f7f0ee"
+        ]
+      },
+      "tangerine": {
+        "role": "primary",
+        "displayName": "Tangerine Glow",
+        "canonical": "#f08c2c",
+        "tonalRamp": [
+          "#3b2612",
+          "#683f18",
+          "#9a5819",
+          "#e27813",
+          "#e8974a",
+          "#e7b789",
+          "#ecd6c0",
+          "#f8f2ed"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Spark Gold",
+        "canonical": "#f7c23c",
+        "tonalRamp": [
+          "#3c3011",
+          "#6a5215",
+          "#9e7715",
+          "#e9aa0c",
+          "#edbd45",
+          "#e9cd86",
+          "#eee0bf",
+          "#f8f5ec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Note Cream",
+        "canonical": "#fffbf5",
+        "tonalRamp": [
+          "#3e2b0f",
+          "#6e4912",
+          "#a4680f",
+          "#f29203",
+          "#f4ab3e",
+          "#eec281",
+          "#f0dbbd",
+          "#f9f4ec"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Folded Cream",
+        "canonical": "#fbefe2",
+        "tonalRamp": [
+          "#382714",
+          "#63411d",
+          "#925c21",
+          "#d57e20",
+          "#de9c54",
+          "#e1b98f",
+          "#ead7c3",
+          "#f7f2ed"
+        ]
+      },
+      "grid": {
+        "role": "neutral",
+        "displayName": "Grid Line",
+        "canonical": "#f2dccb",
+        "tonalRamp": [
+          "#342418",
+          "#5b3c24",
+          "#86542d",
+          "#c27133",
+          "#cf9263",
+          "#d8b397",
+          "#e6d4c7",
+          "#f6f2ee"
+        ]
+      },
+      "crease": {
+        "role": "neutral",
+        "displayName": "Crease",
+        "canonical": "#ead2bf",
+        "tonalRamp": [
+          "#32251a",
+          "#573d28",
+          "#7f5534",
+          "#b7733e",
+          "#c7946b",
+          "#d3b49c",
+          "#e3d5c9",
+          "#f6f2ef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink Brown",
+        "canonical": "#2a140b",
+        "tonalRamp": [
+          "#342018",
+          "#5b3425",
+          "#85472e",
+          "#c05d34",
+          "#ce8364",
+          "#d7aa98",
+          "#e5d0c7",
+          "#f6f1ee"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#6a4433",
+        "tonalRamp": [
+          "#2e231e",
+          "#503a30",
+          "#734f3f",
+          "#a46a50",
+          "#b98d79",
+          "#cbb0a5",
+          "#dfd3cd",
+          "#f5f1f0"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#8a6352",
+        "tonalRamp": [
+          "#2c2420",
+          "#4c3b34",
+          "#6c5246",
+          "#996e5c",
+          "#b09082",
+          "#c5b2aa",
+          "#ddd4d0",
+          "#f4f2f1"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Field Cream",
+        "canonical": "#fff6ee",
+        "tonalRamp": [
+          "#3e250f",
+          "#6e3d12",
+          "#a4550f",
+          "#f27303",
+          "#f4943e",
+          "#eeb481",
+          "#f0d5bd",
+          "#f9f2ec"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night Ember",
+        "canonical": "#5e1d0a",
+        "tonalRamp": [
+          "#391c13",
+          "#652b1a",
+          "#95381d",
+          "#db451a",
+          "#e27150",
+          "#e3a08c",
+          "#ebcbc2",
+          "#f7efed"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Ok Green",
+        "canonical": "#2f7d4f",
+        "tonalRamp": [
+          "#1c3124",
+          "#2b553c",
+          "#377b53",
+          "#44b171",
+          "#70c292",
+          "#9fd0b3",
+          "#cbe2d4",
+          "#eff5f2"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warn Amber",
+        "canonical": "#a35c00",
+        "tonalRamp": [
+          "#3e290f",
+          "#6e4612",
+          "#a4630f",
+          "#f28a03",
+          "#f4a53e",
+          "#eebf81",
+          "#f0d9bd",
+          "#f9f3ec"
+        ]
+      },
+      "bad": {
+        "role": "status",
+        "displayName": "Bad Red",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#381714",
+          "#63211c",
+          "#922820",
+          "#d62c1f",
+          "#de5d54",
+          "#e1948e",
+          "#eac5c3",
+          "#f7eeed"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline on the note, one per page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section statements on the field or a full paper sheet."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step, promise, category and admin panel titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions and reading text, about 34rem to 68ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, nav, buttons."
+      },
+      "hand": {
+        "displayName": "Hand",
+        "purpose": "Kalam margin notes and single asides only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "note-lift",
+        "value": "0 1px 2px rgb(94 29 10 / 0.18), 0 18px 40px -12px rgb(94 29 10 / 0.45)",
+        "purpose": "Every folded note."
+      },
+      {
+        "name": "dog-ear",
+        "value": "-2px 2px 4px rgb(94 29 10 / 0.15)",
+        "purpose": "The folded corner."
+      },
+      {
+        "name": "pill-press",
+        "value": "0 6px 14px -6px rgb(94 29 10 / 0.7)",
+        "purpose": "Primary button at rest; hover 0 8px 18px -6px rgb(94 29 10 / 0.75)."
+      },
+      {
+        "name": "pill-light",
+        "value": "0 6px 16px -8px rgb(60 15 0 / 0.6)",
+        "purpose": "Light button on the field."
+      },
+      {
+        "name": "step-token",
+        "value": "0 8px 18px -10px rgb(60 15 0 / 0.8)",
+        "purpose": "Numbered paper discs on the field."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 4px rgb(196 64 26 / 0.15)",
+        "purpose": "Input focus; choice cards use 0 0 0 3px at 0.12."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Note landing, unfolding and folding."
+      },
+      {
+        "name": "land",
+        "value": "800ms ease-out-expo; translateY(-18px) rotate(-6deg) scale(.96) to rest tilt",
+        "purpose": "Hero note arriving."
+      },
+      {
+        "name": "unfold",
+        "value": "900ms ease-out-expo; perspective(1400px) rotateX(-78deg) scaleY(.55) to flat, origin top",
+        "purpose": "Report form note opening."
+      },
+      {
+        "name": "fold-away",
+        "value": "perspective(1400px) rotateX(70deg) scale(.9), fading out",
+        "purpose": "Form folding back on success."
+      },
+      {
+        "name": "spark",
+        "value": "3.2s ease-in-out infinite; scale 1.18 rotate 12deg at midpoint",
+        "purpose": "Gentle pulse on a few sparks."
+      },
+      {
+        "name": "state",
+        "value": "150-200ms ease-out",
+        "purpose": "Button, input and nav state transitions."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animations removed; resting tilt kept",
+        "purpose": "prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action on paper: start a report, continue, submit.",
+      "html": "<button class=\"ds-btn-primary\">Compartir mi experiencia</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:9999px;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-weight:600;font-size:0.95rem;white-space:nowrap;cursor:pointer;transition:transform .2s ease-out,background-color .2s ease-out,box-shadow .2s ease-out,color .2s ease-out;background:var(--color-ember,#c4401a);color:#fff;border:none;box-shadow:0 6px 14px -6px rgb(94 29 10/.7)} .ds-btn-primary:hover{background:#a9360f;box-shadow:0 8px 18px -6px rgb(94 29 10/.75)} .ds-btn-primary:active{transform:translateY(1px)} .ds-btn-primary:focus-visible{outline:3px solid #2a140b;outline-offset:3px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action on paper.",
+      "html": "<button class=\"ds-btn-outline\">Consultar mi reporte</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:9999px;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-weight:600;font-size:0.95rem;white-space:nowrap;cursor:pointer;transition:transform .2s ease-out,background-color .2s ease-out,box-shadow .2s ease-out,color .2s ease-out;background:transparent;color:#2a140b;border:2px solid rgb(42 20 11/.85)} .ds-btn-outline:hover{background:#2a140b;color:#fffbf5} .ds-btn-outline:active{transform:translateY(1px)} .ds-btn-outline:focus-visible{outline:3px solid #2a140b;outline-offset:3px}"
+    },
+    {
+      "name": "Light Button",
+      "kind": "button",
+      "refersTo": "button-light",
+      "description": "Primary action on the ember field.",
+      "html": "<div class=\"ds-field\"><button class=\"ds-btn-light\">Reportar una situación</button> <button class=\"ds-btn-outline-light\">Consultar mi reporte</button></div>",
+      "css": ".ds-field{background:#c4401a;padding:24px;display:flex;gap:12px;flex-wrap:wrap} .ds-btn-light{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:9999px;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-weight:600;font-size:0.95rem;white-space:nowrap;cursor:pointer;transition:transform .2s ease-out,background-color .2s ease-out,box-shadow .2s ease-out,color .2s ease-out;background:#fffbf5;color:#2a140b;border:none;box-shadow:0 6px 16px -8px rgb(60 15 0/.6)} .ds-btn-light:hover{background:#fff} .ds-btn-outline-light{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:9999px;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-weight:600;font-size:0.95rem;white-space:nowrap;cursor:pointer;transition:transform .2s ease-out,background-color .2s ease-out,box-shadow .2s ease-out,color .2s ease-out;background:transparent;color:#fff;border:2px solid rgb(255 255 255/.9)} .ds-btn-outline-light:hover{background:#fff;color:#c4401a} .ds-btn-light:focus-visible,.ds-btn-outline-light:focus-visible{outline:3px solid #f7c23c;outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Cream input with ember focus halo.",
+      "html": "<label class=\"ds-label\" for=\"ds-q\">Lugar</label><input id=\"ds-q\" class=\"ds-input\" placeholder=\"Ej.: Facultad de Ingeniería\">",
+      "css": ".ds-label{display:block;margin-bottom:6px;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-size:.95rem;font-weight:600;color:#2a140b} .ds-input{width:100%;height:48px;padding:10px 14px;border-radius:12px;border:2px solid rgb(42 20 11/.15);background:#fffbf5;color:#2a140b;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-size:1rem;caret-color:#dc5a22;transition:border-color .15s,box-shadow .15s} .ds-input::placeholder{color:#8a6352} .ds-input:hover{border-color:rgb(42 20 11/.3)} .ds-input:focus{outline:none;border-color:#c4401a;box-shadow:0 0 0 4px rgb(196 64 26/.15)}"
+    },
+    {
+      "name": "Folded Note",
+      "kind": "card",
+      "refersTo": "note",
+      "description": "Signature: grid-paper sheet with crease, dog-ear and slight tilt on the ember field.",
+      "html": "<div class=\"ds-field-pad\"><div class=\"ds-note\"><h2>Lo que el campus no cuenta.</h2><p>Un espacio confidencial para compartir experiencias.</p></div></div>",
+      "css": ".ds-field-pad{background:radial-gradient(60% 70% at 50% 45%,rgb(240 140 44/.85),transparent),#c4401a;padding:40px 24px} .ds-note{position:relative;max-width:30rem;margin:0 auto;padding:40px 32px 32px;border-radius:6px;transform:rotate(-1.2deg);background-color:#fffbf5;background-image:linear-gradient(#f2dccb 1px,transparent 1px),linear-gradient(90deg,#f2dccb 1px,transparent 1px);background-size:22px 22px;color:#2a140b;box-shadow:0 1px 2px rgb(94 29 10/.18),0 18px 40px -12px rgb(94 29 10/.45)} .ds-note::after{content:'';position:absolute;top:0;right:0;width:34px;height:34px;background:linear-gradient(225deg,#dc5a22 50%,#ead2bf 50%);border-bottom-left-radius:6px;box-shadow:-2px 2px 4px rgb(94 29 10/.15)} .ds-note h2{margin:0;font-family:'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;font-weight:800;font-size:2.4rem;line-height:.98;letter-spacing:-.025em} .ds-note p{margin:16px 0 0;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-size:1.05rem;line-height:1.625;color:#6a4433}"
+    },
+    {
+      "name": "Margin Note",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "White Kalam aside with a drawn arrow, on the field.",
+      "html": "<div class=\"ds-field-hand\"><span class=\"ds-hand\"><svg viewBox=\"0 0 80 52\" width=\"64\" height=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M74 26 C 54 18, 32 32, 10 26 M10 26 l11 -8 M10 26 l11 8\"/></svg><span class=\"ds-hand-t\">te damos un código privado</span></span></div>",
+      "css": ".ds-field-hand{background:#c4401a;padding:24px} .ds-hand{display:inline-flex;align-items:center;gap:4px;font-family:'Kalam', 'Comic Sans MS', cursive;font-size:1.35rem;line-height:1.25;color:#fff} .ds-hand-t{display:inline-block;transform:rotate(-2deg)}"
+    },
+    {
+      "name": "Stepper",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Current step solid ember, done ink, future dashed, joined by dashed rules.",
+      "html": "<ol class=\"ds-steps\"><li class=\"ds-s done\">✓</li><li class=\"ds-rule on\"></li><li class=\"ds-s cur\">2</li><li class=\"ds-rule\"></li><li class=\"ds-s todo\">3</li></ol>",
+      "css": ".ds-steps{display:flex;align-items:center;gap:8px;list-style:none;margin:0;padding:16px;background:#fffbf5} .ds-s{display:grid;place-items:center;width:36px;height:36px;border-radius:9999px;font-family:'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;font-weight:700;font-size:.95rem} .ds-s.done{background:#2a140b;color:#fffbf5} .ds-s.cur{background:#c4401a;color:#fff} .ds-s.todo{border:2px dashed rgb(42 20 11/.35);color:#8a6352} .ds-rule{flex:1;height:2px;background-image:linear-gradient(90deg,rgb(42 20 11/.2) 50%,transparent 50%);background-size:12px 2px} .ds-rule.on{background-image:linear-gradient(90deg,rgb(42 20 11/.7) 50%,transparent 50%)}"
+    },
+    {
+      "name": "Admin Navigation",
+      "kind": "nav",
+      "refersTo": "admin-sidebar",
+      "description": "Ember sidebar; active item is a cream chip.",
+      "html": "<nav class=\"ds-side\"><a class=\"ds-nav active\" href=\"#\">Panel</a><a class=\"ds-nav\" href=\"#\">Reportes</a><a class=\"ds-nav\" href=\"#\">Configuración</a></nav>",
+      "css": ".ds-side{display:flex;flex-direction:column;gap:4px;width:16rem;padding:20px;background:#c4401a} .ds-nav{display:flex;align-items:center;padding:10px 12px;border-radius:12px;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;font-size:.95rem;font-weight:600;color:#fff;text-decoration:none;transition:background-color .15s} .ds-nav:hover{background:rgb(255 255 255/.12)} .ds-nav.active{background:#fffbf5;color:#2a140b} .ds-nav:focus-visible{outline:3px solid #f7c23c;outline-offset:3px}"
+    },
+    {
+      "name": "Admin Panel with Bar List",
+      "kind": "card",
+      "refersTo": "admin-panel",
+      "description": "Bordered cream panel with a single-series ember bar list.",
+      "html": "<section class=\"ds-panel\"><h3>Por categoría</h3><div class=\"ds-row\"><span>Acoso</span><b>12</b></div><div class=\"ds-track\"><div class=\"ds-bar\" style=\"width:100%\"></div></div><div class=\"ds-row\"><span>Discriminación</span><b>5</b></div><div class=\"ds-track\"><div class=\"ds-bar\" style=\"width:42%\"></div></div></section>",
+      "css": ".ds-panel{padding:24px;border-radius:16px;border:2px solid #ead2bf;background:#fffbf5;font-family:'Figtree', ui-sans-serif, system-ui, sans-serif;color:#2a140b} .ds-panel h3{margin:0 0 16px;font-family:'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;font-size:1.15rem;font-weight:700} .ds-row{display:flex;justify-content:space-between;font-size:.9rem;margin-top:12px} .ds-row b{font-variant-numeric:tabular-nums} .ds-track{height:10px;margin-top:4px;background:rgb(42 20 11/.06);border-radius:0 4px 4px 0} .ds-bar{height:100%;background:#c4401a;border-radius:0 4px 4px 0;transition:filter .15s} .ds-bar:hover{filter:brightness(1.1)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Folded Note",
+    "overview": "**Creative North Star: \"The Folded Note\"**\n\nTelling OFF CAMPUS what happened is passing a folded note in class: a paper only the right person reads. The world is a drenched ember-orange field taken from the UNFV Innovation Challenge artwork, with cream grid-paper notes lying on it. The notes carry everything that has to be read closely (the hero, the report form, the tracking result, legal text) in ink-brown on cream. The field carries short, large statements in white and cream. Small gold four-point sparks are the only ornament, and white handwritten margin notes with drawn arrows speak to the visitor the way a classmate scribbles beside a note.\n\nThe system is youthful and simple, never loaded. Density is low on public pages: one note per viewport, generous field around it, few elements per section. The paper is physical: it has a soft offset shadow, a fold crease, a dog-eared corner, a slight tilt, and it unfolds into the form and folds back around the private code. Two modes share the world. The public portal (Persuade and Read) lives on the orange field. The admin panel (Operate) flips the ratio: a cream paper ground with an ember sidebar, quiet bordered panels, and single-series ember charts.\n\nThe world rejects the category default of a centred headline over a row of category cards on a white page, and it rejects an old institutional look. It never shows invented report data, testimonials or statistics on public pages.",
+    "keyCharacteristics": [
+      "Orange is the ground, not an accent: flat ember, with tangerine only as a glow behind the hero note.",
+      "Cream grid paper carries long or detailed content; ink-brown text on it.",
+      "One folded note per moment, tilted about -1.2deg, with crease and dog-ear.",
+      "Gold sparks are the sole ornament; Kalam handwriting is the sole informal voice.",
+      "Pill buttons, softly rounded controls, dashed \"cut here\" rules between steps.",
+      "Numbered sequences: current step solid ember, done steps ink, future steps dashed."
+    ],
+    "rules": [
+      {
+        "name": "The Deep Field Rule",
+        "body": "Text sits only on flat ember (or night). The tangerine glow is atmosphere behind paper, never a text ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Spark Rule",
+        "body": "Gold appears only as sparks, focus rings and selection. If gold is filling a shape larger than a spark, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Carries the Reading Rule",
+        "body": "Anything longer than a few lines, any form, any document goes on cream paper in ink. The field holds headlines, short cream paragraphs and lists divided by white hairlines.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "No eyebrow or kicker labels above headings. A heading stands alone; context goes in the sentence under it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pen Is a Whisper Rule",
+        "body": "Kalam is never a heading, a button or a label. It annotates; it does not structure.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Paper Casts Rule",
+        "body": "If it is not paper (a note, a paper button, a paper disc), it has no shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set every public route on flat ember and put long reading on cream paper in ink.",
+      "Do keep the tangerine glow behind the hero note only, with no text over it.",
+      "Do use cream (4.8:1) for secondary text on ember and white for headlines; use soft ink (8.2:1) for secondary text on paper.",
+      "Do use the long-note variant (crease set high, no highlight) for forms and documents.",
+      "Do tint every shadow with night ember and give shadows only to paper.",
+      "Do number sequences that carry order, with current solid, done ink and future dashed.",
+      "Do keep admin charts single-series ember with values written as text.",
+      "Do use gold for sparks, the focus ring on the field and selection only."
+    ],
+    "donts": [
+      "Don't put eyebrow or kicker labels above headings.",
+      "Don't put white or cream text on tangerine or on the glow.",
+      "Don't draw a centred headline over a row of category cards on a white page.",
+      "Don't use Kalam for headings, buttons or labels.",
+      "Don't use neutral gray shadows or shadows on non-paper surfaces.",
+      "Don't add multi-color chart palettes or legends in the admin panel.",
+      "Don't show invented report counts, testimonials or statistics on public pages.",
+      "Don't use the UNFV crest or anything that implies an official channel."
+    ]
+  }
+}
