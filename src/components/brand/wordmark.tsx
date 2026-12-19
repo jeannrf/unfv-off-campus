@@ -7,7 +7,7 @@ export function Wordmark({ className, tone = "light", href = "/" }: { className?
     <Link
       href={href}
       className={cn(
-        "group relative inline-flex items-baseline gap-1.5 font-display text-[1.35rem] leading-none font-extrabold tracking-[-0.03em] no-underline",
+        "group relative inline-flex items-baseline after:absolute after:-inset-x-2 after:-inset-y-3 gap-1.5 font-display text-[1.35rem] leading-none font-extrabold tracking-[-0.03em] no-underline",
         tone === "light" ? "text-white" : "text-ink",
         className,
       )}

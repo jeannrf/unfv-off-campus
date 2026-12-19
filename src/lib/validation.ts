@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORY_VALUES, STATUS_VALUES } from "./domain";
+import { OPEN_CATEGORY_VALUES, STATUS_VALUES } from "./domain";
 
 const optionalText = (max: number) =>
   z
@@ -9,6 +9,28 @@ const optionalText = (max: number) =>
     .optional()
     .transform((v) => (v ? v : undefined));
 
+/** Earliest incident date accepted; mostly catches a mistyped year (0021, 2062…). */
+export const MIN_INCIDENT_DATE = "2000-01-01";
+
+/** Today in Lima as YYYY-MM-DD: the database checks dates in that time zone too. */
+export const limaToday = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "America/Lima" });
+
+/** A real calendar day (rejects 2026-02-31, which Date would roll into March). */
+const isRealDate = (d: string) => {
+  const t = Date.parse(`${d}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+};
+
+/** Optional incident date. Short messages: they also show live under the field. */
+export const incidentDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida.")
+  .refine(isRealDate, "Fecha no válida.")
+  .refine((d) => d >= MIN_INCIDENT_DATE, "Fecha no válida: revisa el año.")
+  .refine((d) => d <= limaToday(), "La fecha no puede ser futura.")
+  .optional()
+  .or(z.literal("").transform(() => undefined));
+
 // Strip control characters except newlines/tabs. Output is always rendered as
 // text by React (never as HTML), so this is hygiene, not the XSS defence.
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
@@ -16,7 +38,7 @@ const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\
 export const reportSchema = z
   .object({
     submissionType: z.enum(["anonymous", "confidential"], { error: "Elige una modalidad." }),
-    category: z.enum(CATEGORY_VALUES, { error: "Elige el tipo de situación." }),
+    category: z.enum(OPEN_CATEGORY_VALUES, { error: "Elige el tipo de situación." }),
     categoryDetail: z
       .string()
       .transform(clean)
@@ -34,12 +56,7 @@ export const reportSchema = z
           .max(10000, "Máximo 10 000 caracteres."),
       ),
     location: optionalText(200),
-    incidentDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida.")
-      .refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d) <= new Date(), "La fecha no puede ser futura.")
-      .optional()
-      .or(z.literal("").transform(() => undefined)),
+    incidentDate: incidentDateSchema,
     faculty: optionalText(120),
     involvedParties: optionalText(500),
     contact: z

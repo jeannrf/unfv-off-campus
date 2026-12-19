@@ -23,7 +23,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageTitle title="Configuración" />
-      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
         <Panel title="Plataforma">
           {!canEdit && <p className="mb-4 text-sm text-ink-soft">Solo el superadministrador puede modificar estos valores.</p>}
           <ul className="divide-y divide-crease">
@@ -36,7 +36,7 @@ export default async function SettingsPage() {
         </Panel>
         <Panel title="Tu cuenta">
           <dl className="space-y-3 text-[0.95rem]">
-            <div><dt className="text-sm text-ink-soft">Correo</dt><dd>{admin.email}</dd></div>
+            <div><dt className="text-sm text-ink-soft">Correo</dt><dd className="break-words">{admin.email}</dd></div>
             <div><dt className="text-sm text-ink-soft">Rol</dt><dd>{ROLE_LABELS[admin.role]}</dd></div>
             <div><dt className="text-sm text-ink-soft">Inicio de sesión</dt><dd>Solo con Google, para correos autorizados</dd></div>
           </dl>

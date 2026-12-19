@@ -41,6 +41,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
     admin.supabase.rpc("admin_list_admins"),
   ]);
   const names = new Map(((admins ?? []) as { user_id: string; email: string; display_name: string | null }[]).map((a) => [a.user_id, a.display_name ?? a.email]));
+  const who = (r: Row) => (r.admin_id ? names.get(r.admin_id) ?? "Cuenta eliminada" : "Sistema");
   const rows = (data ?? []) as Row[];
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
 
@@ -54,25 +55,41 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
       ) : rows.length === 0 ? (
         <p className="text-ink-soft">Sin actividad registrada.</p>
       ) : (
-        <TableScroll label="Historial de cambios">
-          <table className="w-full min-w-[32rem] text-left text-sm sm:text-[0.93rem]">
-            <thead className="bg-paper-2 text-xs text-ink-soft sm:text-sm">
-              <tr>{["Cuándo", "Quién", "Qué hizo", ""].map((h, i) => <th key={i} scope="col" className="px-3 py-2.5 font-semibold sm:px-4 sm:py-3">{h || <span className="sr-only">Reporte</span>}</th>)}</tr>
+        <>
+        {/* Phones: one row per entry, no sideways scrolling. */}
+        <ul className="divide-y divide-crease rounded-2xl border-2 border-crease bg-paper sm:hidden">
+          {rows.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{LABELS[r.action] ?? r.action}</p>
+                <p className="text-sm break-words text-ink-soft"><span className="tabular">{shortDate(r.created_at)}</span> · {who(r)}</p>
+              </div>
+              {r.report_id && (
+                <Link href={`/admin/reports/${r.report_id}`} className="-mr-2 inline-flex min-h-11 shrink-0 items-center px-2 font-semibold text-ember">Abrir<span className="sr-only"> reporte</span></Link>
+              )}
+            </li>
+          ))}
+        </ul>
+        <TableScroll label="Historial de cambios" className="hidden sm:block">
+          <table className="w-full min-w-[32rem] text-left text-[0.93rem]">
+            <thead className="bg-paper-2 text-sm text-ink-soft">
+              <tr>{["Cuándo", "Quién", "Qué hizo", ""].map((h, i) => <th key={i} scope="col" className="px-4 py-3 font-semibold">{h || <span className="sr-only">Reporte</span>}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-crease bg-paper">
               {rows.map((r) => (
                 <tr key={r.id} className="align-top">
-                  <td className="tabular px-3 py-2.5 whitespace-nowrap sm:px-4 sm:py-3">{shortDate(r.created_at)}</td>
-                  <td className="max-w-[9rem] truncate px-3 py-2.5 sm:max-w-[14rem] sm:px-4 sm:py-3" title={r.admin_id ? names.get(r.admin_id) : undefined}>
-                    {r.admin_id ? names.get(r.admin_id) ?? "Cuenta eliminada" : "Sistema"}
+                  <td className="tabular px-4 py-3 whitespace-nowrap">{shortDate(r.created_at)}</td>
+                  <td className="max-w-[14rem] truncate px-4 py-3" title={r.admin_id ? names.get(r.admin_id) : undefined}>
+                    {who(r)}
                   </td>
-                  <td className="px-3 py-2.5 sm:px-4 sm:py-3">{LABELS[r.action] ?? r.action}</td>
-                  <td className="px-3 py-2.5 sm:px-4 sm:py-3">{r.report_id ? <Link href={`/admin/reports/${r.report_id}`} className="font-semibold text-ember">Abrir</Link> : null}</td>
+                  <td className="px-4 py-3">{LABELS[r.action] ?? r.action}</td>
+                  <td className="px-4 py-3">{r.report_id ? <Link href={`/admin/reports/${r.report_id}`} className="-my-2 inline-flex min-h-9 items-center font-semibold text-ember pointer-coarse:min-h-11">Abrir</Link> : null}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </TableScroll>
+        </>
       )}
       {pages > 1 && (
         <nav aria-label="Paginación" className="mt-6 flex items-center justify-between">

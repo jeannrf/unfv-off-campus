@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Eye, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout, FieldError, Hint, Label, Select, Textarea } from "@/components/ui/field";
+import { submitKeepingValues } from "@/lib/keep-values";
 import { allowedTransitions, statusLabel, type AdminRole, type ReportStatus } from "@/lib/domain";
 import {
   addNoteAction, changeStatusAction, revealContactAction, revokeTrackingAction, type ActionState,
@@ -16,10 +17,14 @@ function Result({ state }: { state: ActionState }) {
 
 export function StatusForm({ reportId, status, role }: { reportId: string; status: ReportStatus; role: AdminRole }) {
   const [state, action, pending] = useActionState(changeStatusAction, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
   const options = allowedTransitions(role, status);
   if (options.length === 0) return <p className="text-sm text-ink-soft">Tu rol no puede cambiar el estado desde «{statusLabel(status)}».</p>;
   return (
-    <form action={action} className="space-y-4">
+    <form ref={formRef} onSubmit={submitKeepingValues(action)} className="space-y-4">
       <input type="hidden" name="reportId" value={reportId} />
       <div>
         <Label htmlFor="newStatus">Nuevo estado</Label>
@@ -38,7 +43,7 @@ export function StatusForm({ reportId, status, role }: { reportId: string; statu
         <Hint>Aparece en /seguimiento. No incluyas datos personales ni nombres.</Hint>
         <FieldError message={state.fields?.publicMessage} />
       </div>
-      <Button type="submit" loading={pending}>Cambiar estado</Button>
+      <Button type="submit" loading={pending} className="w-full sm:w-auto">Cambiar estado</Button>
       <Result state={state} />
     </form>
   );
@@ -52,13 +57,13 @@ export function NoteForm({ reportId }: { reportId: string }) {
     if (state.ok) formRef.current?.reset();
   }, [state]);
   return (
-    <form ref={formRef} action={action} className="space-y-4">
+    <form ref={formRef} onSubmit={submitKeepingValues(action)} className="space-y-4">
       <input type="hidden" name="reportId" value={reportId} />
       <fieldset>
         <legend className="mb-1.5 text-[0.95rem] font-semibold">Tipo</legend>
-        <div className="flex flex-wrap gap-4 text-[0.95rem]">
-          <label className="flex items-center gap-2"><input type="radio" name="kind" value="internal_note" checked={kind === "internal_note"} onChange={() => setKind("internal_note")} className="accent-[#c4401a]" /> Nota interna</label>
-          <label className="flex items-center gap-2"><input type="radio" name="kind" value="follow_up" checked={kind === "follow_up"} onChange={() => setKind("follow_up")} className="accent-[#c4401a]" /> Nota de seguimiento</label>
+        <div className="flex flex-wrap gap-x-5 text-[0.95rem]">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2"><input type="radio" name="kind" value="internal_note" checked={kind === "internal_note"} onChange={() => setKind("internal_note")} className="size-5 accent-[#c4401a]" /> Nota interna</label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2"><input type="radio" name="kind" value="follow_up" checked={kind === "follow_up"} onChange={() => setKind("follow_up")} className="size-5 accent-[#c4401a]" /> Nota de seguimiento</label>
         </div>
       </fieldset>
       <div>
@@ -72,7 +77,7 @@ export function NoteForm({ reportId }: { reportId: string }) {
           <Hint>Aparece en /seguimiento.</Hint>
         </div>
       )}
-      <Button type="submit" variant="outline" loading={pending}>Guardar nota</Button>
+      <Button type="submit" variant="outline" loading={pending} className="w-full sm:w-auto">Guardar nota</Button>
       <Result state={state} />
     </form>
   );

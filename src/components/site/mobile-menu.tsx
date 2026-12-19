@@ -1,14 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
-
-const LINKS = [
-  { href: "/ayuda", label: "¿Cómo funciona?" },
-  { href: "/privacidad", label: "Privacidad" },
-  { href: "/seguimiento", label: "Consultar mi código" },
-];
+import { cn } from "@/lib/cn";
+import { NavLinks } from "./nav-links";
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
@@ -36,7 +30,7 @@ export function MobileMenu() {
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative sm:hidden">
+    <div ref={rootRef} className="relative md:hidden">
       <button
         ref={buttonRef}
         type="button"
@@ -46,28 +40,37 @@ export function MobileMenu() {
         onClick={() => setOpen((v) => !v)}
         className="grid size-11 place-items-center rounded-full text-white hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        {open ? <X aria-hidden className="size-6" /> : <Menu aria-hidden className="size-6" />}
+        <MenuIcon open={open} />
       </button>
-      {open && (
-        <div
-          id={panelId}
-          className="absolute right-0 top-full z-20 mt-2 w-60 rounded-2xl bg-paper p-2 text-ink shadow-[0_18px_40px_-12px_rgb(60_20_5/0.45)]"
-        >
-          <ul>
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-xl px-4 py-3.5 text-right text-base font-medium text-ink no-underline hover:bg-paper-2"
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {/* Stays mounted so it can also animate on the way out; `invisible` keeps
+          it away from taps, the keyboard and screen readers while closed. */}
+      <div
+        id={panelId}
+        className={cn(
+          "absolute top-full right-0 z-20 mt-2 w-60 origin-top-right rounded-2xl bg-paper p-2 text-ink shadow-[0_18px_40px_-12px_rgb(60_20_5/0.45)] transition-[opacity,translate,scale,visibility] motion-reduce:transition-none",
+          open ? "visible scale-100 opacity-100 duration-300 ease-out-expo" : "invisible -translate-y-2 scale-90 opacity-0 duration-150 ease-in",
+        )}
+      >
+        <ul>
+          <NavLinks
+            onNavigate={() => setOpen(false)}
+            className="block rounded-xl px-4 py-3.5 text-right text-base font-medium text-ink no-underline hover:bg-paper-2 active:bg-paper-2"
+            activeClassName="bg-paper-2 font-semibold text-ember"
+          />
+        </ul>
+      </div>
     </div>
+  );
+}
+
+/** Three bars that cross into an X, and back. */
+function MenuIcon({ open }: { open: boolean }) {
+  const bar = "absolute left-0 h-0.5 w-5 rounded-full bg-current transition-[translate,rotate,scale,opacity] duration-300 ease-out-expo motion-reduce:transition-none";
+  return (
+    <span aria-hidden="true" className="relative block h-4 w-5">
+      <span className={cn(bar, "top-0", open && "translate-y-[7px] rotate-45")} />
+      <span className={cn(bar, "top-[7px]", open && "scale-x-0 opacity-0")} />
+      <span className={cn(bar, "top-[14px]", open && "-translate-y-[7px] -rotate-45")} />
+    </span>
   );
 }

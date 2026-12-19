@@ -4,15 +4,22 @@
 export const CATEGORIES = [
   { value: "harassment", label: "Acoso u hostigamiento", hint: "Insinuaciones, persecución, mensajes o contacto no deseado." },
   { value: "abuse_of_authority", label: "Abuso de autoridad", hint: "Uso del cargo para presionar, castigar o condicionar." },
-  { value: "discrimination", label: "Discriminación", hint: "Trato desigual por origen, género, orientación, discapacidad u otra condición." },
-  { value: "psychological_abuse", label: "Maltrato psicológico", hint: "Humillaciones, gritos, amenazas o aislamiento." },
-  { value: "academic_irregularity", label: "Irregularidad académica", hint: "Notas alteradas, cobros indebidos, trámites condicionados." },
-  { value: "inappropriate_conduct", label: "Conducta inapropiada", hint: "Comportamientos de docentes o personal que no corresponden a su función." },
+  { value: "discrimination", label: "Discriminación", hint: "Trato desigual por origen, género, orientación, discapacidad u otra condición.", retired: true },
+  { value: "psychological_abuse", label: "Maltrato psicológico", hint: "Humillaciones, gritos, amenazas o aislamiento.", retired: true },
+  { value: "academic_irregularity", label: "Irregularidad académica", hint: "Notas alteradas, cobros indebidos, trámites condicionados.", retired: true },
+  { value: "inappropriate_conduct", label: "Conducta inapropiada", hint: "Comportamientos de docentes, personal o estudiantes que no corresponden a su rol en la universidad." },
   { value: "other", label: "Otro", hint: "Algo que afecta tu bienestar y no encaja arriba." },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number]["value"];
 export const CATEGORY_VALUES = CATEGORIES.map((c) => c.value) as [Category, ...Category[]];
+/**
+ * Categories offered for new reports. Retired ones are no longer offered but
+ * stay above (and in the Postgres enum) so older reports keep their label and
+ * the admin panel can still filter them.
+ */
+export const OPEN_CATEGORIES = CATEGORIES.filter((c) => !("retired" in c && c.retired));
+export const OPEN_CATEGORY_VALUES = OPEN_CATEGORIES.map((c) => c.value) as [Category, ...Category[]];
 export const categoryLabel = (v: string) => CATEGORIES.find((c) => c.value === v)?.label ?? v;
 
 export const STATUSES = [

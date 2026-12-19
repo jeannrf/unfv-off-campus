@@ -25,7 +25,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <PageTitle title="Panel">
-        <Link href="/admin/reports" className="font-semibold text-ember">Ver todos los reportes →</Link>
+        <Link href="/admin/reports" className="inline-flex min-h-11 items-center font-semibold text-ember">Ver todos los reportes →</Link>
       </PageTitle>
       {denied && <Callout tone="warn" className="mb-6">No tienes permiso para abrir esa sección.</Callout>}
       {error || !stats ? (
@@ -38,10 +38,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin/
               <dd className="tabular mt-1 font-display text-[2rem] leading-none font-extrabold">{stats.total}</dd>
             </div>
             {STATUSES.map((s) => (
-              <div key={s.value} className="bg-paper p-4">
+              <div key={s.value} className="relative bg-paper p-4 has-[a:active]:bg-paper-2">
                 <dt className="text-sm text-ink-soft">{s.label}</dt>
                 <dd className="tabular mt-1 font-display text-[2rem] leading-none font-extrabold">
-                  <Link href={`/admin/reports?status=${s.value}`} className="text-ink no-underline hover:text-ember">{stats.by_status[s.value] ?? 0}</Link>
+                  <Link href={`/admin/reports?status=${s.value}`} className="text-ink no-underline after:absolute after:inset-0 hover:text-ember">{stats.by_status[s.value] ?? 0}<span className="sr-only"> reportes: {s.label}</span></Link>
                 </dd>
               </div>
             ))}
@@ -51,12 +51,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin/
             <p className="mt-6 text-ink-soft">Aún no hay reportes. Cuando lleguen, aquí verás cómo se distribuyen. Las estadísticas nunca incluyen datos personales.</p>
           )}
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel title="Reportes recibidos por semana (últimas 12)" className="lg:col-span-2">
               <WeekColumns weeks={stats.by_week} />
             </Panel>
             <Panel title="Por categoría">
-              <BarList label="Reportes por categoría" rows={CATEGORIES.map((c) => ({ label: c.label, value: stats.by_category[c.value] ?? 0 }))} />
+              <BarList label="Reportes por categoría" rows={CATEGORIES.map((c) => ({ label: c.label, value: stats.by_category[c.value] ?? 0, retired: "retired" in c })).filter((r) => !r.retired || r.value > 0)} />
             </Panel>
             <Panel title="Por estado">
               <BarList label="Reportes por estado" rows={STATUSES.map((s) => ({ label: s.label, value: stats.by_status[s.value] ?? 0 }))} />

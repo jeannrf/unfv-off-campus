@@ -18,7 +18,7 @@ export default async function UsersPage() {
   return (
     <>
       <PageTitle title="Administradores" />
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1.4fr]">
         <Panel title="Autorizar administrador">
           <InviteForm />
         </Panel>

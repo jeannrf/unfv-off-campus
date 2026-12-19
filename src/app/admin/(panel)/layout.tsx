@@ -15,7 +15,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           who={admin.displayName ?? admin.email ?? ""}
           signOut={
             <form action={signOutAction}>
-              <button className="rounded-full border-2 border-white/80 px-3 py-1.5 font-semibold hover:bg-white hover:text-ember">Cerrar sesión</button>
+              <button className="rounded-full border-2 border-white/80 px-4 py-1.5 font-semibold pointer-coarse:min-h-11 hover:bg-white hover:text-ember">Cerrar sesión</button>
             </form>
           }
         />

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { LinkPending } from "./link-pending";
 
 export const buttonStyles = cva(
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap no-underline transition-[transform,background-color,box-shadow,color] duration-200 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-55 select-none",
+  "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap no-underline transition-[transform,background-color,box-shadow,color] duration-200 ease-out active:translate-y-px has-data-pending:cursor-progress has-data-pending:opacity-70 motion-safe:has-data-pending:animate-pulse disabled:pointer-events-none disabled:opacity-55 select-none",
   {
     variants: {
       variant: {
@@ -18,7 +19,8 @@ export const buttonStyles = cva(
         "outline-light": "border-2 border-white/90 text-white hover:bg-white hover:text-ember",
       },
       size: {
-        sm: "h-9 px-4 text-sm",
+        // 36px with a mouse, 44px where fingers are the pointer
+        sm: "h-9 px-4 text-sm pointer-coarse:h-11",
         md: "h-11 px-5 text-[0.95rem]",
         lg: "h-13 px-7 text-[1.05rem]",
       },
@@ -56,6 +58,7 @@ export function ButtonLink({
   return (
     <Link href={href} className={cn(buttonStyles({ variant, size }), className)} {...props}>
       {children}
+      <LinkPending />
     </Link>
   );
 }

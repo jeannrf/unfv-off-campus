@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
+import { submitKeepingValues } from "@/lib/keep-values";
 import { updateSettingAction } from "../../actions";
 
 export function SettingRow({ settingKey, value, canEdit, label, unit, help }: {
@@ -10,7 +11,7 @@ export function SettingRow({ settingKey, value, canEdit, label, unit, help }: {
 }) {
   const [state, action, pending] = useActionState(updateSettingAction, {});
   return (
-    <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+    <form onSubmit={submitKeepingValues(action)} className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <input type="hidden" name="key" value={settingKey} />
       <div className="min-w-0 sm:flex-1">
         <Label htmlFor={`set-${settingKey}`} className="mb-0.5">{label}</Label>

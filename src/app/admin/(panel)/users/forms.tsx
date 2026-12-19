@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout, FieldError, Input, Label, Select } from "@/components/ui/field";
+import { submitKeepingValues } from "@/lib/keep-values";
 import { ROLE_LABELS, type AdminRole } from "@/lib/domain";
 import { inviteAdminAction, updateAdminAction, type ActionState } from "../../actions";
 
@@ -13,8 +14,12 @@ function Result({ state }: { state: ActionState }) {
 
 export function InviteForm() {
   const [state, action, pending] = useActionState(inviteAdminAction, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
   return (
-    <form action={action} className="space-y-4">
+    <form ref={formRef} onSubmit={submitKeepingValues(action)} className="space-y-4">
       <div>
         <Label htmlFor="inv-email">Correo</Label>
         <Input id="inv-email" name="email" type="email" required autoComplete="off" aria-invalid={!!state.fields?.email} />
@@ -54,23 +59,23 @@ export function ProfileRow({ userId, email, displayName, role, active, isSelf, m
         <p className="mt-2 text-sm text-ink-soft">{ROLE_LABELS[role]} · No puedes modificar tu propio perfil.</p>
       ) : (
         <form
-          action={action}
           className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end"
           onSubmit={(e) => {
             const data = new FormData(e.currentTarget);
             if (data.get("active") === "false" && active && !window.confirm(`¿Desactivar a ${email}? Perderá el acceso de inmediato.`)) e.preventDefault();
+            submitKeepingValues(action)(e);
           }}
         >
           <input type="hidden" name="userId" value={userId} />
           <div className="col-span-2 sm:col-span-1">
             <Label htmlFor={`${idPrefix}-role-${userId}`} className="sr-only">Rol</Label>
-            <Select id={`${idPrefix}-role-${userId}`} name="role" defaultValue={role} className="h-11 text-sm sm:w-56">
+            <Select id={`${idPrefix}-role-${userId}`} name="role" defaultValue={role} className="h-11 sm:w-56 sm:text-sm">
               {(Object.keys(ROLE_LABELS) as AdminRole[]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
             </Select>
           </div>
           <div>
             <Label htmlFor={`${idPrefix}-active-${userId}`} className="sr-only">Acceso</Label>
-            <Select id={`${idPrefix}-active-${userId}`} name="active" defaultValue={String(active)} className="h-11 text-sm sm:w-40">
+            <Select id={`${idPrefix}-active-${userId}`} name="active" defaultValue={String(active)} className="h-11 sm:w-40 sm:text-sm">
               <option value="true">Activo</option>
               <option value="false">Desactivado</option>
             </Select>

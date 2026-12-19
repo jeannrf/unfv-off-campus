@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FileText, LayoutDashboard, Menu, ScrollText, Settings, Users, X } from "lucide-react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { cn } from "@/lib/cn";
@@ -50,12 +50,25 @@ function Links({ role, onNavigate, right }: { role: AdminRole; onNavigate?: () =
 export function AdminNav({ role, who, signOut }: { role: AdminRole; who: string; signOut: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
   }, [open]);
 
   const account = (right?: boolean) => (
@@ -69,10 +82,11 @@ export function AdminNav({ role, who, signOut }: { role: AdminRole; who: string;
   return (
     <>
       {/* Mobile */}
-      <div className="lg:hidden">
+      <div ref={rootRef} className="lg:hidden">
         <div className="flex h-16 items-center justify-between px-4">
           <Wordmark href="/admin/dashboard" />
           <button
+            ref={buttonRef}
             type="button"
             aria-expanded={open}
             aria-controls={panelId}
@@ -84,7 +98,7 @@ export function AdminNav({ role, who, signOut }: { role: AdminRole; who: string;
           </button>
         </div>
         {open && (
-          <div id={panelId} className="border-t border-white/20 px-4 pt-3 pb-5">
+          <div id={panelId} className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-white/20 px-4 pt-3 pb-5">
             <nav aria-label="Panel administrativo" className="flex flex-col gap-1">
               <Links role={role} onNavigate={() => setOpen(false)} right />
             </nav>

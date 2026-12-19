@@ -15,16 +15,16 @@ export default function PrivacidadPage() {
       <ul>
         <li>Los reportes <strong>nunca se publican</strong>. No hay muro, listados públicos ni comentarios.</li>
         <li>Solo los <strong>administradores autorizados</strong> uno por uno pueden leerlos, y cada lectura queda registrada.</li>
-        <li>En modo <strong>anónimo</strong> no pedimos nombre, correo, teléfono ni cuenta.</li>
+        <li>No pedimos nombre, teléfono ni cuenta. El <strong>correo de contacto es opcional</strong>: sin él, tu reporte es anónimo.</li>
         <li>Tus <strong>evidencias</strong> se guardan en almacenamiento privado y solo se abren con enlaces que caducan en 60 segundos.</li>
         <li>Tu <strong>código de seguimiento</strong> no se guarda en texto: solo una huella cifrada. Si lo pierdes, no podemos recuperarlo.</li>
       </ul>
 
       <h2>Qué datos guardamos</h2>
       <h3>En todo reporte</h3>
-      <p>El tipo de situación, la descripción, y si los indicas: el lugar, la fecha aproximada, la facultad o dependencia y los cargos involucrados. También la fecha de recepción y el estado del caso.</p>
-      <h3>Solo en reportes confidenciales con contacto</h3>
-      <p>El medio de contacto que decidas dejar. Se cifra antes de guardarse, se almacena separado del testimonio y únicamente lo puede ver el personal institucional autorizado y el superadministrador. El equipo estudiantil no puede verlo.</p>
+      <p>El tipo de situación, la descripción, y si los indicas: el lugar y la fecha aproximada. También la fecha de recepción y el estado del caso.</p>
+      <h3>Solo si dejas un correo de contacto</h3>
+      <p>El correo que decidas dejar. Se cifra antes de guardarse, se almacena separado del testimonio y únicamente lo puede ver el personal institucional autorizado y el superadministrador. El equipo estudiantil no puede verlo.</p>
       <h3>Evidencias</h3>
       <p>Las imágenes (JPG, PNG, WEBP) y PDF que adjuntes. Se revisa su contenido real, se guardan con un nombre aleatorio y permanecen en cuarentena hasta pasar un análisis de seguridad.</p>
 
@@ -46,7 +46,7 @@ export default function PrivacidadPage() {
       <p>Los reportes cerrados se eliminan de forma definitiva, junto con sus evidencias, después del plazo de conservación configurado (por defecto, 730 días desde su cierre). Los códigos de seguimiento caducan después del plazo configurado (por defecto, 365 días).</p>
 
       <h2>Tus derechos</h2>
-      <p>En Perú, la Ley N.º 29733, Ley de Protección de Datos Personales, reconoce tus derechos de acceso, rectificación, cancelación y oposición. Si dejaste un contacto en un reporte confidencial, puedes pedir su eliminación por ese mismo medio cuando el equipo se comunique contigo. En un reporte anónimo no guardamos datos que permitan identificarte.</p>
+      <p>En Perú, la Ley N.º 29733, Ley de Protección de Datos Personales, reconoce tus derechos de acceso, rectificación, cancelación y oposición. Si dejaste un correo de contacto, puedes pedir su eliminación por ese mismo medio cuando el equipo se comunique contigo. En un reporte sin correo no guardamos datos que permitan identificarte.</p>
 
       <h2>Contacto</h2>
       <p>OFF CAMPUS es un proyecto estudiantil y no un canal oficial de la universidad. Todavía no publicamos una dirección de contacto; la añadiremos aquí cuando exista un canal verificado.</p>

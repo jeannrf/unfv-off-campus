@@ -38,7 +38,7 @@ export function TableScroll({ children, className, label }: { children: React.Re
         tabIndex={0}
         role="region"
         aria-label={label}
-        className="no-native-scrollbar overflow-x-auto rounded-2xl border-2 border-crease focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="no-native-scrollbar relative overflow-x-auto rounded-2xl border-2 border-crease focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         {children}
       </div>

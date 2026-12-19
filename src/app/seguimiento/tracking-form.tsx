@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FieldError, Hint, Input, Label } from "@/components/ui/field";
+import { FieldError, Hint, Label, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { STATUSES, statusLabel, statusPath, type ReportStatus } from "@/lib/domain";
 
@@ -15,6 +15,8 @@ type Tracking = {
   messages: { message: string; created_at: string }[];
 };
 
+const CODE_LENGTH = 25;
+
 const fmt = (iso: string) => new Date(iso).toLocaleString("es-PE", { dateStyle: "long", timeStyle: "short", timeZone: "America/Lima" });
 
 export function TrackingForm() {
@@ -23,14 +25,17 @@ export function TrackingForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [report, setReport] = useState<Tracking | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   async function lookup(e: React.FormEvent) {
     e.preventDefault();
     setError(undefined);
     setReport(null);
-    if (code.replace(/[\s-]/g, "").length < 20) {
-      setError("El código tiene 25 caracteres, en grupos de cinco.");
+    const typed = code.replace(/[\s-]/g, "").length;
+    if (typed !== CODE_LENGTH) {
+      setError(typed === 0 ? "Escribe o pega tu código privado." : `El código tiene ${CODE_LENGTH} caracteres y escribiste ${typed}. Revísalo.`);
+      inputRef.current?.focus();
       return;
     }
     setLoading(true);
@@ -58,24 +63,35 @@ export function TrackingForm() {
     <div>
       <form onSubmit={lookup} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex-1">
-          <Label htmlFor={`${uid}-code`} className="sr-only">Código privado</Label>
-          <Input
+          <Label htmlFor={`${uid}-code`} >Código privado</Label>
+          {/* Two rows on phones so the whole code can be checked at a glance. */}
+          <Textarea
+            ref={inputRef}
+            rows={1}
             id={`${uid}-code`}
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => setCode(e.target.value.replace(/\n/g, ""))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+            enterKeyHint="search"
+            maxLength={60}
             placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            className="font-mono tracking-wide uppercase"
+            className="h-20 min-h-0 resize-none font-mono uppercase sm:h-12"
             aria-invalid={!!error}
             aria-describedby={`${uid}-hint ${error ? `${uid}-err` : ""}`}
           />
-          <Hint id={`${uid}-hint`}>Lo recibiste al enviar tu reporte. No distingue mayúsculas ni guiones.</Hint>
           <FieldError id={`${uid}-err`} message={error} />
+          <Hint id={`${uid}-hint`}>Lo recibiste al enviar tu reporte. No distingue mayúsculas ni guiones.</Hint>
         </div>
-        <Button type="submit" size="lg" loading={loading} className="sm:h-12">
-          <Search className="size-4" aria-hidden="true" /> Consultar
+        <Button type="submit" size="lg" loading={loading} className="sm:mt-7 sm:h-12">
+          {!loading && <Search className="size-4" aria-hidden="true" />} {loading ? "Consultando…" : "Consultar"}
         </Button>
       </form>
 
@@ -108,7 +124,7 @@ function Result({ report, innerRef }: { report: Tracking; innerRef: React.RefObj
             return (
               <li key={s} className="flex flex-col gap-2" aria-current={state === "current" ? "step" : undefined}>
                 <span className={cn("h-2 rounded-full", state === "todo" ? "dash-line h-[2px] text-ink/25 mt-[3px]" : state === "current" ? "bg-ember" : "bg-ink")} />
-                <span className={cn("text-[0.72rem] leading-tight sm:text-sm", state === "current" ? "font-bold text-ink" : "text-ink-faint")}>
+                <span className={cn("text-[0.82rem] leading-tight sm:text-sm", state === "current" ? "font-bold text-ink" : "text-ink-faint")}>
                   {state === "done" && <Check className="mr-0.5 inline size-3" aria-hidden="true" />}
                   {statusLabel(s)}
                 </span>

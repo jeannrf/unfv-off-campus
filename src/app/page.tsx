@@ -5,12 +5,12 @@ import { Spark, SparkCluster } from "@/components/brand/sparks";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { ButtonLink } from "@/components/ui/button";
-import { CATEGORIES } from "@/lib/domain";
+import { OPEN_CATEGORIES } from "@/lib/domain";
 
 const PROMISES = [
   { icon: EyeOff, title: "No es una publicación.", body: "Nada de lo que envías aparece en la web. No hay muro, ni comentarios, ni perfiles." },
   { icon: ShieldCheck, title: "Solo lo lee quien debe leerlo.", body: "Únicamente administradores autorizados uno por uno pueden abrir los reportes, y cada lectura queda registrada." },
-  { icon: UserX, title: "Puedes no decir quién eres.", body: "En modo anónimo no pedimos nombre, correo ni teléfono, y no necesitas crear una cuenta." },
+  { icon: UserX, title: "Puedes no decir quién eres.", body: "No pedimos nombre ni teléfono, y no necesitas crear una cuenta. Dejar un correo de contacto es opcional." },
   { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Los archivos se analizan, se guardan con nombres aleatorios y solo se abren con enlaces que caducan en un minuto." },
   { icon: KeyRound, title: "Un código solo para ti.", body: "Al enviar recibes un código privado para consultar el estado. No lo guardamos en texto: si lo pierdes, no podemos recuperarlo." },
 ];
@@ -60,13 +60,13 @@ export default function Home() {
               </div>
 
               {/* Margin notes, as if scribbled around the paper (desktop). */}
-              <Scribble arrow="right" className="absolute top-24 -left-56 hidden xl:flex">sin crear cuenta</Scribble>
-              <Scribble arrow="down-right" className="absolute -bottom-2 -left-60 hidden xl:flex" arrowClassName="mt-6">anónimo si prefieres</Scribble>
-              <Scribble arrow="left" className="absolute top-[58%] -right-[19.5rem] hidden xl:flex">te damos un código privado</Scribble>
+              <Scribble arrow="right" className="absolute top-24 -left-56 hidden min-[1360px]:flex">sin crear cuenta</Scribble>
+              <Scribble arrow="down-right" className="absolute -bottom-2 -left-60 hidden min-[1360px]:flex" arrowClassName="mt-6">anónimo si prefieres</Scribble>
+              <Scribble arrow="left" className="absolute top-[58%] -right-[19.5rem] hidden min-[1360px]:flex">te damos un código privado</Scribble>
             </div>
 
             {/* Same three facts, inline on smaller screens. */}
-            <ul className="hand mx-auto mt-10 flex max-w-[44rem] flex-wrap justify-center gap-x-6 gap-y-1 text-[1.25rem] text-white xl:hidden" aria-label="Lo esencial">
+            <ul className="hand mx-auto mt-10 flex max-w-[44rem] flex-wrap justify-center gap-x-6 gap-y-1 text-[1.25rem] text-white min-[1360px]:hidden" aria-label="Lo esencial">
               <li className="flex items-center gap-1.5"><Spark className="size-3.5" />sin crear cuenta</li>
               <li className="flex items-center gap-1.5"><Spark className="size-3.5" />anónimo si prefieres</li>
               <li className="flex items-center gap-1.5"><Spark className="size-3.5" />código privado</li>
@@ -87,7 +87,7 @@ export default function Home() {
               {/* One column on mobile; two on desktop. Each row carries its own
                   top rule so both columns stay aligned. */}
               <ul className="grid border-b border-white/25 lg:grid-cols-2 lg:gap-x-16">
-                {CATEGORIES.map((c) => (
+                {OPEN_CATEGORIES.map((c) => (
                   <li key={c.value} className="group flex items-baseline gap-4 border-t border-white/25 py-4 lg:last:odd:col-span-2 lg:last:odd:justify-center">
                     <Spark className="size-3.5 shrink-0 translate-y-0.5 transition-transform duration-500 group-hover:rotate-90" />
                     <div>
@@ -107,8 +107,8 @@ export default function Home() {
             </h2>
             <ol className="mx-auto mt-12 grid max-w-md gap-12 text-center md:max-w-none md:grid-cols-3 md:gap-8">
               {[
-                { n: "1", t: "Elige cómo reportar", b: "Anónimo, sin ningún dato tuyo; o confidencial, si quieres dejar un contacto opcional para que puedan escribirte." },
-                { n: "2", t: "Cuenta lo que pasó", b: "Qué ocurrió, dónde y cuándo. Puedes adjuntar fotos o PDF. No hace falta nombrar a nadie." },
+                { n: "1", t: "Cuenta lo que pasó", b: "Qué ocurrió, dónde y cuándo. No hace falta nombrar a nadie." },
+                { n: "2", t: "Suma lo que quieras", b: "Fotos o PDF que lo respalden, y un correo si quieres que te escriban. Todo es opcional." },
                 { n: "3", t: "Guarda tu código", b: "Te mostramos un código privado una sola vez. Con él consultas el estado de tu reporte cuando quieras." },
               ].map((s, i) => (
                 <li key={s.n} className="relative">
@@ -139,7 +139,7 @@ export default function Home() {
               <p className="mt-6 max-w-md text-[1rem] leading-relaxed text-ink-soft">
                 Para ser honestos: como todo servicio en internet, la infraestructura registra datos técnicos mínimos para funcionar y protegerse. No los usamos para identificarte, y no prometemos un anonimato absoluto que ninguna plataforma puede garantizar.
               </p>
-              <Link href="/privacidad" className="mt-6 inline-flex items-center gap-1.5 font-semibold text-ember">
+              <Link href="/privacidad" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ember">
                 Leer la política de privacidad <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
               {/* On desktop the last promise fills the space under the intro so
@@ -186,7 +186,7 @@ export default function Home() {
               Consultar mi reporte
             </ButtonLink>
           </div>
-          <ul className="hand flex flex-wrap justify-center gap-x-6 gap-y-1 text-[1.2rem] text-white/90" aria-label="Lo esencial">
+          <ul className="hand flex flex-wrap justify-center gap-x-6 gap-y-1 text-[1.2rem] text-white" aria-label="Lo esencial">
             <li className="flex items-center gap-1.5"><Spark className="size-3" />sin crear cuenta</li>
             <li className="flex items-center gap-1.5"><Spark className="size-3" />anónimo si prefieres</li>
             <li className="flex items-center gap-1.5"><Spark className="size-3" />código privado</li>

@@ -9,7 +9,7 @@ export function BarList({ rows, label }: { rows: { label: string; value: number 
       {rows.map((r) => (
         <li key={r.label} className="group" title={`${r.label}: ${r.value}`}>
           <div className="flex items-baseline justify-between gap-3 text-[0.9rem]">
-            <span className="min-w-0 truncate">{r.label}</span>
+            <span className="min-w-0 break-words">{r.label}</span>
             <span className="tabular font-semibold">{r.value.toLocaleString("es-PE")}</span>
           </div>
           <div className="mt-1 h-2.5 rounded-r-[4px] bg-ink/6">
@@ -43,10 +43,13 @@ export function WeekColumns({ weeks }: { weeks: { week: string; count: number }[
 
   return (
     <div>
-      <div className="flex h-40 items-end gap-[2px] border-b border-ink/20" role="list" aria-label="Reportes recibidos por semana">
+      <div className="flex h-44 items-end gap-[2px] border-b border-ink/20" role="list" aria-label="Reportes recibidos por semana">
         {series.map((s) => (
-          <div key={s.key} role="listitem" className="group relative flex h-full flex-1 items-end" aria-label={`Semana del ${s.label}: ${s.count}`}>
-            <div className="w-full rounded-t-[4px] bg-ember transition-[filter] group-hover:brightness-110" style={{ height: `${(s.count / max) * 100}%`, minHeight: s.count ? 4 : 0 }} />
+          <div key={s.key} role="listitem" className="group relative flex h-full flex-1 flex-col justify-end pt-5" aria-label={`Semana del ${s.label}: ${s.count}`}>
+            {/* The value is always written: touch screens have no hover. */}
+            <div className="relative w-full rounded-t-[4px] bg-ember transition-[filter] group-hover:brightness-110" style={{ height: `${(s.count / max) * 100}%`, minHeight: s.count ? 4 : 0 }}>
+              {s.count > 0 && <span className="tabular absolute inset-x-0 bottom-full text-center text-xs font-semibold text-ink">{s.count}</span>}
+            </div>
             <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs whitespace-nowrap text-paper opacity-0 transition-opacity group-hover:opacity-100">
               {s.label}: {s.count}
             </span>

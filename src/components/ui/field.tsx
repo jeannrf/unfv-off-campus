@@ -16,20 +16,20 @@ export function Hint({ id, children, className }: { id?: string; children: React
   );
 }
 
-export function FieldError({ id, message }: { id?: string; message?: string }) {
+export function FieldError({ id, message, className }: { id?: string; message?: string; className?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 text-sm font-medium text-bad">
+    <p id={id} role="alert" className={cn("mt-1.5 text-sm font-medium text-bad", className)}>
       {message}
     </p>
   );
 }
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(control, "h-12", className)} {...props} />;
 }
 
-export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return <textarea className={cn(control, "min-h-40 resize-y leading-relaxed", className)} {...props} />;
 }
 

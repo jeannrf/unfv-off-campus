@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { reportSchema } from "./validation";
+import { caretAfterDigits, dateTextToIso, isoToDateText, maskDate } from "./date-text";
+import { limaToday, reportSchema } from "./validation";
 
 const base = {
   submissionType: "anonymous",
@@ -37,6 +38,24 @@ describe("reportSchema", () => {
     expect(reportSchema.safeParse({ ...base, category: "'; drop table reports; --" }).success).toBe(false);
   });
 
+  it("incident dates must be real, from 2000 on, and not after today in Lima", () => {
+    const at = (incidentDate: string) => reportSchema.safeParse({ ...base, incidentDate }).success;
+    expect(at("2026-01-15")).toBe(true);
+    expect(at("2000-01-01")).toBe(true);
+    expect(at("")).toBe(true);
+    expect(at("0021-02-21")).toBe(false);
+    expect(at("1999-12-31")).toBe(false);
+    expect(at("2026-02-31")).toBe(false);
+    expect(at("9999-01-01")).toBe(false);
+    // 21:30 in Lima is already the next day in UTC: Lima's date decides.
+    expect(limaToday(new Date("2026-12-18T02:30:00Z"))).toBe("2026-12-17");
+  });
+
+  it("retired categories are not accepted for new reports", () => {
+    expect(reportSchema.safeParse({ ...base, category: "discrimination" }).success).toBe(false);
+    expect(reportSchema.safeParse({ ...base, category: "academic_irregularity" }).success).toBe(false);
+  });
+
   it("anonymous reports cannot carry contact data", () => {
     const r = reportSchema.safeParse({ ...base, contact: { type: "email", value: "a@b.invalid" } });
     expect(r.success).toBe(false);
@@ -62,5 +81,31 @@ describe("reportSchema", () => {
       // Stored verbatim as text; React escapes it on render.
       expect(r.data.description).toContain("<script>");
     }
+  });
+});
+
+describe("typed dates", () => {
+  it("masks digits as dd/mm/aaaa and drops the rest", () => {
+    expect(maskDate("3")).toBe("3");
+    expect(maskDate("310")).toBe("31/0");
+    expect(maskDate("31072025")).toBe("31/07/2025");
+    expect(maskDate("31/07/20259")).toBe("31/07/2025");
+    expect(maskDate("ab31-07")).toBe("31/07");
+  });
+  it("removing the last digit keeps the others", () => {
+    expect(maskDate("31/07/202")).toBe("31/07/202");
+    expect(maskDate("31/0")).toBe("31/0");
+    expect(maskDate("31/")).toBe("31");
+  });
+  it("converts only finished dates", () => {
+    expect(dateTextToIso("")).toBe("");
+    expect(dateTextToIso("31/07/2025")).toBe("2025-07-31");
+    expect(dateTextToIso("31/07/20")).toBeNull();
+    expect(isoToDateText("2025-07-31")).toBe("31/07/2025");
+  });
+  it("puts the caret after the same digits", () => {
+    expect(caretAfterDigits("31/07/2025", 2)).toBe(2);
+    expect(caretAfterDigits("31/07/2025", 3)).toBe(4);
+    expect(caretAfterDigits("31/07/2025", 0)).toBe(0);
   });
 });

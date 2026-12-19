@@ -206,9 +206,9 @@ Admin numbers use the display face at 2rem extra-bold with tabular figures. Code
 
 Content sits in a centred container of 72rem with 20px gutters on phones and 32px from small screens up. Public sections are separated by large bottom padding (96px to 112px) rather than dividers. The hero note is about 44rem wide and centred; margin notes hang outside it on extra-large screens and collapse into an inline handwritten list with sparks below it on smaller ones. Field sections use asymmetric two-column grids (about 0.9fr to 1.1fr) on large screens, stacking on mobile. Three-step sequences sit in a three-column row joined by dashed rules from medium screens up.
 
-The report form is one long note, single column, with a stepper on top and a dashed rule above the footer actions (back on the left, continue on the right; reversed and stacked on mobile so the primary action is first).
+The report form is one long note, single column, with a stepper on top and a dashed rule above the footer actions (back on the left, continue on the right; on phones both share one row pinned to the bottom edge while the step scrolls, with the primary action filling the width; the last step is not pinned, so the summary and declarations come first). Each step is one browser-history entry: the back gesture returns to the previous step.
 
-The admin panel is a 16rem sticky ember sidebar beside a cream main column (max 72rem, 32px gutters). On smaller screens the sidebar becomes a horizontal scrolling nav strip on top. Dashboard metrics sit in a seamless tile grid (2, 4 or 7 columns) separated by 2px crease gaps; panels below run two columns on large screens.
+The admin panel is a 16rem sticky ember sidebar beside a cream main column (max 72rem, 32px gutters). On smaller screens the sidebar becomes a top bar with a menu button, and the reports list becomes cards (below 1024px), as does the change history (below 640px). Dashboard metrics sit in a seamless tile grid (2, 4 or 7 columns) separated by 2px crease gaps; panels below run two columns on large screens.
 
 ## Elevation & Depth
 
@@ -231,7 +231,7 @@ Notes are nearly square-cornered (6px) so they read as paper. Controls and callo
 
 ### Buttons
 Pills that feel pressable: semibold, short, with a 1px nudge on press.
-- **Shape:** full pill (9999px); heights 36px, 44px and 52px.
+- **Shape:** full pill (9999px); heights 36px, 44px and 52px. The 36px size grows to 44px on touch screens (`pointer-coarse`); nothing meant for a finger is smaller than 44px.
 - **Primary (on paper):** ember fill, white text, night-tinted press shadow; hover deepens to deep ember.
 - **Outline (on paper):** 2px ink border, ink text; hover fills ink with cream text.
 - **Light (on the field):** cream fill, ink text; hover goes pure white.
@@ -249,7 +249,7 @@ Pills that feel pressable: semibold, short, with a 1px nudge on press.
 Rounded 12px boxes with a 2px tinted border: info on folded cream, warn, bad and ok on pale tints of their hue with darkened text. Always paired with an icon on warnings.
 
 ### Navigation
-Public header: white wordmark with a gold spark at top left, white text links as pills that tint white at 12% on hover, and a light pill button "Reportar una situación". On mobile the text links drop to a second underlined row. Admin sidebar: ember ground, wordmark, 12px-rounded nav items in white with icons; the active item becomes a cream chip with ink text.
+Public header: white wordmark with a gold spark at top left, white text links as pills that tint white at 12% on hover, and a light pill button "Reportar una situación". Below 768px the text links move into a menu button. The current section is underlined in gold (tinted in the menu). Admin sidebar: ember ground, wordmark, 12px-rounded nav items in white with icons; the active item becomes a cream chip with ink text.
 
 ### Folded Note (signature)
 A cream sheet, plain or grid-printed at 22px, with 6px corners, the note-lift shadow, a horizontal crease and a 34px dog-eared top-right corner (flame over crease on the field, ember over crease on a paper ground). It tilts about -1.2deg on landing. Motion: the hero note lands (800ms, rotate from -6deg and drop 18px); the form note unfolds from the top edge (900ms, rotateX from -78deg) and folds away on success. All use an expo ease-out; reduced motion removes the animation and keeps the resting tilt.
@@ -261,7 +261,7 @@ Numbered circles joined by dashed rules: current step solid ember with white num
 Small pill, 0.8rem semibold, on a pale tint per stage (warm for received, amber for review, rose for needs information, blue for referred, green for resolved, faint ink for closed).
 
 ### Charts (admin)
-Plain HTML, one series each, one color: ember bars on a 6% ink track, values as tabular ink text, no legend. Hover brightens the bar and shows the exact value in an ink tooltip; the lists double as the table view.
+Plain HTML, one series each, one color: ember bars on a 6% ink track, values as tabular ink text, no legend. Values are always written, never hover-only; the lists double as the table view.
 
 ### Sparks and Margin Notes
 Four-point gold sparks mark list items, cluster above the hero note and hide the wordmark's corner; a few gently pulse (3.2s). Margin notes are white Kalam with a hand-drawn arrow stroke, pointing at the note.

@@ -25,9 +25,9 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function Panel({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
+export function Panel({ title, children, className, id }: { title?: string; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cn("rounded-2xl border-2 border-crease bg-white/60 p-5 sm:p-6", className)}>
+    <section id={id} className={cn("rounded-2xl border-2 border-crease bg-white/60 p-5 sm:p-6", className)}>
       {title && <h2 className="mb-4 text-[1.15rem] font-bold">{title}</h2>}
       {children}
     </section>

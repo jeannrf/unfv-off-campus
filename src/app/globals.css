@@ -33,6 +33,7 @@
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
     scroll-padding-top: 6.5rem;
+    scroll-padding-bottom: 6rem; /* clears the pinned form actions on phones */
   }
   body {
     font-family: var(--font-sans);
@@ -57,6 +58,22 @@
   .on-paper :focus-visible { outline-color: var(--color-ink); }
   input, textarea, select { caret-color: var(--color-flame); }
   a { text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+
+  /* Tailwind 4 no longer gives buttons a pointer cursor: everything that can be
+     clicked or tapped shows the hand, and disabled controls show they are not. */
+  button,
+  [role="button"],
+  summary,
+  select,
+  label:has(input:not([type="hidden"])),
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+  :is(button, select, input):disabled { cursor: not-allowed; }
 
   html { scrollbar-color: color-mix(in oklab, var(--color-ink) 35%, transparent) transparent; }
 }

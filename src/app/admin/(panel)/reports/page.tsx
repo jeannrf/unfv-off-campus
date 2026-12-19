@@ -125,8 +125,8 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         <p className="mt-10 text-center text-ink-soft">{hasFilters ? "Ningún reporte coincide con los filtros." : "Aún no hay reportes."}</p>
       ) : (
         <>
-        {/* Phones: one card per report, no sideways scrolling. */}
-        <ul className="mt-5 space-y-3 sm:hidden">
+        {/* Phones and tablets: one card per report, no sideways scrolling. */}
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
           {rows.map((r) => (
             <li key={r.id}>
               <Link
@@ -147,7 +147,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             </li>
           ))}
         </ul>
-        <TableScroll label="Lista de reportes" className="mt-6 hidden sm:block">
+        <TableScroll label="Lista de reportes" className="mt-6 hidden lg:block">
           <table className="w-full min-w-[56rem] text-left text-[0.93rem]">
             <thead className="bg-paper-2 text-sm text-ink-soft">
               <tr>
@@ -159,7 +159,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             <tbody className="divide-y divide-crease bg-paper">
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-paper-2/60">
-                  <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap">{r.reference}</td>
+                  <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap"><Link href={`/admin/reports/${r.id}`} className="text-ink">{r.reference}</Link></td>
                   <td className="px-4 py-3">{categoryLabel(r.category)}</td>
                   <td className="max-w-[14rem] truncate px-4 py-3 text-ink-soft" title={r.faculty ?? undefined}>{r.faculty ?? "—"}</td>
                   <td className="tabular px-4 py-3 whitespace-nowrap">{fmtDate(r.created_at)}</td>

@@ -10,7 +10,7 @@ const kalam = Kalam({ subsets: ["latin", "latin-ext"], weight: ["400", "700"], v
 export const metadata: Metadata = {
   title: { default: "OFF CAMPUS — Lo que el campus no cuenta", template: "%s · OFF CAMPUS" },
   description:
-    "Un espacio confidencial para que la comunidad villarrealina reporte acoso, abuso de autoridad, discriminación y otras situaciones. Sin cuenta, con código privado de seguimiento.",
+    "Un espacio confidencial para que la comunidad villarrealina reporte acoso, abuso de autoridad, conductas inapropiadas y otras situaciones. Sin cuenta, con código privado de seguimiento.",
   referrer: "no-referrer",
   icons: { icon: "/icon.svg" },
 };
@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // lets Next.js stamp the proxy's CSP nonce onto its scripts.
   await headers();
   return (
-    <html lang="es-PE" className={`${bricolage.variable} ${figtree.variable} ${kalam.variable}`}>
+    <html lang="es-PE" data-scroll-behavior="smooth" className={`${bricolage.variable} ${figtree.variable} ${kalam.variable}`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

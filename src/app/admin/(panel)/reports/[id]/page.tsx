@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, FileText, ImageIcon, ShieldAlert } from "lucide-react";
+import { ArrowDown, ArrowLeft, Download, FileText, ImageIcon, ShieldAlert } from "lucide-react";
 import { Panel, StatusBadge, fmtDate } from "@/components/admin-ui";
 import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
-import { categoryLabel, statusLabel, type ReportStatus } from "@/lib/domain";
+import { allowedTransitions, categoryLabel, statusLabel, type ReportStatus } from "@/lib/domain";
 import { ContactReveal, NoteForm, RevokeForm, StatusForm } from "./forms";
 
 export const metadata: Metadata = { title: "Detalle del reporte" };
@@ -49,13 +49,21 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
 
   return (
     <>
-      <Link href="/admin/reports" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ember"><ArrowLeft className="size-4" aria-hidden="true" /> Reportes</Link>
-      <div className="mt-3 mb-8 flex flex-wrap items-center gap-3">
+      <div className="-mt-3 flex items-center justify-between gap-4 text-sm font-semibold">
+        <Link href="/admin/reports" className="inline-flex min-h-11 items-center gap-1.5 text-ember"><ArrowLeft className="size-4" aria-hidden="true" /> Reportes</Link>
+        {/* Below xl the actions sit after the testimony; this skips the long scroll. */}
+        {allowedTransitions(admin.role, r.status).length > 0 && (
+          <a href="#cambiar-estado" className="inline-flex min-h-11 items-center gap-1.5 text-ember xl:hidden">
+            Cambiar estado <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      <div className="mt-1 mb-8 flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-[1.9rem] font-extrabold sm:text-[2.2rem]">{r.reference}</h1>
         <StatusBadge status={r.status} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.35fr_1fr]">
         <div className="space-y-6">
           <Panel title="Información general">
             <dl className="grid gap-x-6 gap-y-4 text-[0.95rem] sm:grid-cols-2">
@@ -86,12 +94,12 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
                 {evidence.map((e) => (
                   <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
                     {e.mime_type === "application/pdf" ? <FileText className="size-5 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 text-ember" aria-hidden="true" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{e.original_filename}</p>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="font-medium break-all">{e.original_filename}</p>
                       <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB · {SCAN_LABEL[e.scan_status]}</p>
                     </div>
                     {e.scan_status === "clean" ? (
-                      <a href={`/api/admin/evidence/${e.id}`} className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink/80 px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:bg-ink hover:text-paper">
+                      <a href={`/api/admin/evidence/${e.id}`} className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink/80 px-3 py-1.5 pointer-coarse:min-h-11 text-sm font-semibold text-ink no-underline hover:bg-ink hover:text-paper">
                         <Download className="size-4" aria-hidden="true" /> Descargar
                       </a>
                     ) : (
@@ -125,7 +133,7 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
         </div>
 
         <div className="space-y-6">
-          <Panel title="Cambiar estado">
+          <Panel title="Cambiar estado" id="cambiar-estado">
             <StatusForm reportId={r.id} status={r.status} role={admin.role} />
           </Panel>
           <Panel title="Añadir nota"><NoteForm reportId={r.id} /></Panel>

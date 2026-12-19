@@ -3,50 +3,45 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download, FileText, ImageIcon, Lock, Paperclip, ShieldCheck, Trash2, UserRound, UserX,
+  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download, FileText, ImageIcon, Lock, Paperclip, ShieldCheck, Trash2,
 } from "lucide-react";
 import { Spark } from "@/components/brand/sparks";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Callout, FieldError, Hint, Input, Label, Select, Textarea } from "@/components/ui/field";
+import { DateField } from "@/components/ui/date-field";
+import { Callout, FieldError, Hint, Input, Label, Textarea } from "@/components/ui/field";
+import { dateTextToIso } from "@/lib/date-text";
 import { cn } from "@/lib/cn";
-import { CATEGORIES, FACULTIES, categoryLabel } from "@/lib/domain";
-import { fieldErrors, reportSchema } from "@/lib/validation";
+import { OPEN_CATEGORIES, categoryLabel } from "@/lib/domain";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
+import { MIN_INCIDENT_DATE, fieldErrors, incidentDateSchema, limaToday, reportSchema } from "@/lib/validation";
 
-const OTHER_FACULTY = "Otra dependencia";
-const STEPS = ["Modalidad", "Situación", "Descripción", "Evidencias", "Confirmación"] as const;
+const STEPS = ["Situación", "Descripción", "Evidencias", "Confirmación"] as const;
 const MAX_FILES = 5;
 const MAX_MB = 4;
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf";
 const ALLOWED_EXT = ["jpg", "jpeg", "png", "webp", "pdf"];
 
+const LEAVE_REPORT = "Tu reporte no se ha enviado. Si sales ahora, lo escrito se pierde. ¿Salir de todos modos?";
+const LEAVE_CODE = "¿Ya guardaste tu código privado? No podrás verlo otra vez. ¿Salir de todos modos?";
+
 type Form = {
-  submissionType: "anonymous" | "confidential" | "";
-  contactType: "email" | "phone" | "other";
   contactValue: string;
   category: string;
   categoryDetail: string;
   description: string;
   location: string;
   incidentDate: string;
-  faculty: string;
-  facultyOther: string;
-  involvedParties: string;
   acceptPrivacy: boolean;
   truthful: boolean;
 };
 
 const EMPTY: Form = {
-  submissionType: "",
-  contactType: "email",
   contactValue: "",
   category: "",
   categoryDetail: "",
   description: "",
   location: "",
   incidentDate: "",
-  faculty: "",
-  facultyOther: "",
-  involvedParties: "",
   acceptPrivacy: false,
   truthful: false,
 };
@@ -56,17 +51,17 @@ type Result = { reference: string; trackingCode: string };
 
 function toPayload(f: Form) {
   return {
-    submissionType: f.submissionType || undefined,
+    // No mode to choose: leaving an e-mail makes the report confidential,
+    // leaving it empty keeps it anonymous (no identity data at all).
+    submissionType: f.contactValue.trim() ? "confidential" : "anonymous",
     category: f.category || undefined,
     categoryDetail: f.category === "other" ? f.categoryDetail : undefined,
     description: f.description,
     location: f.location || undefined,
-    incidentDate: f.incidentDate || undefined,
-    faculty: (f.faculty === OTHER_FACULTY ? f.facultyOther.trim() || f.faculty : f.faculty) || undefined,
-    involvedParties: f.involvedParties || undefined,
+    incidentDate: dateTextToIso(f.incidentDate) || undefined,
     contact:
-      f.submissionType === "confidential" && f.contactValue.trim()
-        ? { type: f.contactType, value: f.contactValue.trim() }
+      f.contactValue.trim()
+        ? { type: "email" as const, value: f.contactValue.trim() }
         : undefined,
     acceptPrivacy: f.acceptPrivacy || undefined,
     truthful: f.truthful || undefined,
@@ -75,11 +70,10 @@ function toPayload(f: Form) {
 
 // Which fields each step is responsible for, to validate step by step.
 const STEP_FIELDS: string[][] = [
-  ["submissionType", "contact", "contact.value"],
   ["category", "categoryDetail"],
-  ["description", "location", "incidentDate", "faculty", "involvedParties"],
+  ["description", "location", "incidentDate"],
   [],
-  ["acceptPrivacy", "truthful"],
+  ["submissionType", "contact", "contact.value", "acceptPrivacy", "truthful"],
 ];
 
 export function ReportWizard() {
@@ -92,22 +86,84 @@ export function ReportWizard() {
   const [serverError, setServerError] = useState<string>();
   const [result, setResult] = useState<Result | null>(null);
   const [uploads, setUploads] = useState<UploadState[]>([]);
+  const [codeSaved, setCodeSaved] = useState(false);
+  const [fromReview, setFromReview] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const formRef = useRef<HTMLFormElement>(null);
+  const serverErrorRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+  const maxStep = useRef(0); // furthest step reached, so "forward" never skips ahead
+  const jump = useRef<"edit" | "back" | null>(null); // a history jump we started and are waiting for
+  const showError = useRef(false);
+  const sending = useRef(false);
+  const today = useMemo(() => limaToday(), []);
   const uid = useId();
 
-  const dirty = !result && (form.description.length > 0 || form.category !== "" || files.length > 0);
+  const dirty = !result && (form.description.length > 0 || form.category !== "" || form.contactValue !== "" || files.length > 0);
+  const uploading = uploads.some((u) => u.status === "queued" || u.status === "uploading");
+  useLeaveGuard(dirty || (!!result && (!codeSaved || uploading)), result ? LEAVE_CODE : LEAVE_REPORT);
+
+  // Each step is one browser-history entry, so the phone's back gesture returns
+  // to the previous step instead of leaving and losing the report. Only the step
+  // number is stored there, never what was written.
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, reportStep: 0 }, "");
+  }, []);
 
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    const path = window.location.pathname;
+    const onPop = (e: PopStateEvent) => {
+      if (window.location.pathname !== path) return;
+      const target = Math.min(Number(e.state?.reportStep) || 0, maxStep.current);
+      if (result) {
+        // The code is shown once: leave only if it was saved or on purpose.
+        if (codeSaved || window.confirm(LEAVE_CODE)) window.history.go(-(target + 1));
+        else window.history.pushState({ reportStep: target + 1 }, "");
+        return;
+      }
+      setFromReview(jump.current === "edit");
+      jump.current = null;
+      if (!showError.current) setErrors({});
+      setStep(target);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [result, codeSaved]);
 
   useEffect(() => {
-    headingRef.current?.focus();
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    if (showError.current) {
+      revealError();
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   }, [step, result]);
+
+  useEffect(() => {
+    if (serverError) serverErrorRef.current?.scrollIntoView({ block: "center" });
+  }, [serverError]);
+
+  /** Brings the first problem on screen; on a phone it is often above the fold. */
+  function revealError() {
+    showError.current = false;
+    requestAnimationFrame(() => {
+      const form = formRef.current;
+      const field = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      field?.focus({ preventScroll: true });
+      (field ?? form?.querySelector('[role="alert"]'))?.scrollIntoView({ block: "center" });
+    });
+  }
+
+  /** Goes back `n` steps through the browser history (popstate sets the step). */
+  function goBackTo(target: number, kind: "edit" | "back") {
+    if (jump.current || target >= step) return;
+    jump.current = kind;
+    window.history.go(target - step);
+  }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -124,20 +180,18 @@ export function ReportWizard() {
     const parsed = reportSchema.safeParse({ ...toPayload(form), acceptPrivacy: true, truthful: true });
     const all = parsed.success ? {} : fieldErrors(parsed.error);
     const mine = Object.fromEntries(Object.entries(all).filter(([k]) => STEP_FIELDS[index].includes(k)));
+    if (index === 1 && dateTextToIso(form.incidentDate) === null) mine.incidentDate = "Fecha incompleta.";
     setErrors(mine);
     return Object.keys(mine).length === 0;
   }
 
   function next() {
-    if (!validateStep(step)) return;
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function back() {
-    setErrors({});
-    setStep((s) => Math.max(s - 1, 0));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!validateStep(step)) return revealError();
+    const target = fromReview ? STEPS.length - 1 : step + 1;
+    for (let i = step + 1; i <= target; i++) window.history.pushState({ reportStep: i }, "");
+    maxStep.current = Math.max(maxStep.current, target);
+    setFromReview(false);
+    setStep(target);
   }
 
   function addFiles(list: FileList | null) {
@@ -145,23 +199,22 @@ export function ReportWizard() {
     setFileError(undefined);
     const incoming = Array.from(list);
     const accepted: File[] = [];
+    const rejected: string[] = [];
     for (const f of incoming) {
       const ext = f.name.toLowerCase().split(".").pop() ?? "";
       if (!ALLOWED_EXT.includes(ext)) {
-        setFileError(`«${f.name}» no es un formato permitido. Usa JPG, PNG, WEBP o PDF.`);
+        rejected.push(`«${f.name}» no es un formato permitido. Usa JPG, PNG, WEBP o PDF.`);
         continue;
       }
       if (f.size > MAX_MB * 1024 * 1024) {
-        setFileError(`«${f.name}» pesa más de ${MAX_MB} MB.`);
+        rejected.push(`«${f.name}» pesa más de ${MAX_MB} MB.`);
         continue;
       }
       accepted.push(f);
     }
-    setFiles((cur) => {
-      const merged = [...cur, ...accepted].slice(0, MAX_FILES);
-      if (cur.length + accepted.length > MAX_FILES) setFileError(`Puedes adjuntar hasta ${MAX_FILES} archivos.`);
-      return merged;
-    });
+    if (files.length + accepted.length > MAX_FILES) rejected.push(`Puedes adjuntar hasta ${MAX_FILES} archivos; los demás no se añadieron.`);
+    if (rejected.length) setFileError(rejected.join("\n"));
+    setFiles((cur) => [...cur, ...accepted].slice(0, MAX_FILES));
   }
 
   async function uploadAll(code: string, queue: File[]) {
@@ -186,16 +239,24 @@ export function ReportWizard() {
     }
   }
 
+  /** Shows the errors, moving to the first step that owns one. */
+  function showErrors(errs: Record<string, string>) {
+    setErrors(errs);
+    showError.current = true;
+    const firstStep = STEP_FIELDS.findIndex((fields) => fields.some((f) => errs[f]));
+    if (firstStep >= 0 && firstStep < step) goBackTo(firstStep, "edit");
+    else revealError();
+  }
+
   async function submit() {
+    if (sending.current) return; // a second tap can land before the button disables
     setServerError(undefined);
     const parsed = reportSchema.safeParse(toPayload(form));
     if (!parsed.success) {
-      const errs = fieldErrors(parsed.error);
-      setErrors(errs);
-      const firstStep = STEP_FIELDS.findIndex((fields) => fields.some((f) => errs[f]));
-      if (firstStep >= 0 && firstStep !== step) setStep(firstStep);
+      showErrors(fieldErrors(parsed.error));
       return;
     }
+    sending.current = true;
     setSubmitting(true);
     try {
       const res = await fetch("/api/reports", {
@@ -205,23 +266,23 @@ export function ReportWizard() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (json.fields) setErrors(json.fields);
         setServerError(json.error ?? "No pudimos enviar tu reporte. Inténtalo nuevamente.");
+        if (json.fields) showErrors(json.fields);
         return;
       }
       const r = json as Result;
       setResult(r);
-      window.scrollTo({ top: 0 });
       if (files.length) await uploadAll(r.trackingCode, files);
     } catch {
       setServerError("No hay conexión. Tu reporte no se envió; revisa tu internet e inténtalo otra vez.");
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   }
 
   if (result) {
-    return <Receipt result={result} uploads={uploads} onRetry={(failed) => uploadAll(result.trackingCode, failed)} headingRef={headingRef} />;
+    return <Receipt onSaved={() => setCodeSaved(true)} result={result} uploads={uploads} onRetry={(failed) => uploadAll(result.trackingCode, failed)} headingRef={headingRef} />;
   }
 
   const err = (k: string) => errors[k];
@@ -231,10 +292,9 @@ export function ReportWizard() {
     <div className="note paper note-long anim-unfold note-on-paper px-5 pt-8 pb-8 sm:px-10 sm:pt-10 sm:pb-10">
       <Stepper step={step} />
 
-      <div className="mt-8 sm:mt-10">
+      <div className="mt-6 sm:mt-10">
         <h1 ref={headingRef} tabIndex={-1} className="text-[2rem] leading-[1.05] font-extrabold text-ink outline-none sm:text-[2.5rem]">
           {[
-            "¿Cómo quieres reportar?",
             "¿Qué tipo de situación fue?",
             "Cuéntanos qué pasó",
             "¿Tienes evidencias?",
@@ -244,7 +304,8 @@ export function ReportWizard() {
       </div>
 
       <form
-        className="mt-7"
+        ref={formRef}
+        className="mt-5 sm:mt-7"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -254,75 +315,16 @@ export function ReportWizard() {
       >
         {step === 0 && (
           <fieldset>
-            <legend className="sr-only">Modalidad del reporte</legend>
-            <div className="grid gap-4 md:grid-cols-2">
-              <ModeOption
-                name={`${uid}-mode`}
-                checked={form.submissionType === "anonymous"}
-                onChange={() => set("submissionType", "anonymous")}
-                icon={<UserX className="size-6" aria-hidden="true" />}
-                title="Anónimo"
-                points={["No pedimos nombre, correo ni teléfono.", "No creas una cuenta.", "Recibes un código privado para el seguimiento."]}
-              />
-              <ModeOption
-                name={`${uid}-mode`}
-                checked={form.submissionType === "confidential"}
-                onChange={() => set("submissionType", "confidential")}
-                icon={<UserRound className="size-6" aria-hidden="true" />}
-                title="Confidencial"
-                points={[
-                  "Puedes dejar un medio de contacto (opcional).",
-                  "Se guarda cifrado y separado de tu testimonio.",
-                  "Solo lo ve personal institucional autorizado.",
-                ]}
-              />
-            </div>
-            <FieldError message={err("submissionType")} />
-
-            {form.submissionType === "confidential" && (
-              <div className="mt-7 rounded-2xl border-2 border-dashed border-crease bg-paper/80 p-5">
-                <p className="font-semibold">Contacto (opcional)</p>
-                <p className="mt-1 text-sm text-ink-soft">Déjalo vacío si prefieres que nadie te escriba.</p>
-                <div className="mt-4 grid gap-4 sm:grid-cols-[11rem_1fr]">
-                  <div>
-                    <Label htmlFor={`${uid}-ctype`}>Medio</Label>
-                    <Select id={`${uid}-ctype`} value={form.contactType} onChange={(e) => set("contactType", e.target.value as Form["contactType"])}>
-                      <option value="email">Correo</option>
-                      <option value="phone">Teléfono</option>
-                      <option value="other">Otro</option>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor={`${uid}-cval`}>{form.contactType === "email" ? "Correo" : form.contactType === "phone" ? "Teléfono" : "¿Cómo te contactamos?"}</Label>
-                    <Input
-                      id={`${uid}-cval`}
-                      type={form.contactType === "email" ? "email" : form.contactType === "phone" ? "tel" : "text"}
-                      autoComplete="off"
-                      placeholder={form.contactType === "other" ? "Ej.: Instagram @usuario" : undefined}
-                      value={form.contactValue}
-                      onChange={(e) => set("contactValue", e.target.value)}
-                      aria-invalid={!!err("contact.value")}
-                      aria-describedby={describedBy(err("contact.value") && `${uid}-cval-e`)}
-                    />
-                    <FieldError id={`${uid}-cval-e`} message={err("contact.value")} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </fieldset>
-        )}
-
-        {step === 1 && (
-          <fieldset>
             <legend className="sr-only">Tipo de situación</legend>
+            <FieldError message={err("category")} className="mt-0 mb-4" />
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {CATEGORIES.map((c) => {
+              {OPEN_CATEGORIES.map((c) => {
                 const checked = form.category === c.value;
                 return (
                   <label
                     key={c.value}
                     className={cn(
-                      "group flex cursor-pointer gap-3 rounded-2xl border-2 bg-paper p-4 transition-[border-color,background-color,box-shadow] duration-150",
+                      "group relative flex cursor-pointer gap-3 rounded-2xl border-2 bg-paper p-4 transition-[border-color,background-color,box-shadow] duration-150",
                       checked ? "border-ember bg-[#fff1e6] shadow-[0_0_0_3px_rgb(196_64_26/0.12)]" : "border-ink/12 hover:border-ink/30",
                     )}
                   >
@@ -338,7 +340,6 @@ export function ReportWizard() {
                 );
               })}
             </div>
-            <FieldError message={err("category")} />
 
             {form.category === "other" && (
               <div className="mt-5 rounded-2xl border-2 border-dashed border-crease bg-paper/80 p-5">
@@ -360,12 +361,8 @@ export function ReportWizard() {
           </fieldset>
         )}
 
-        {step === 2 && (
+        {step === 1 && (
           <div className="space-y-6">
-            <Callout tone="warn" className="flex gap-3">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              <span>Describe los hechos de manera objetiva. Evita incluir información personal innecesaria de terceros.</span>
-            </Callout>
             <div>
               <Label htmlFor={`${uid}-desc`}>¿Qué sucedió?</Label>
               <Textarea
@@ -387,51 +384,37 @@ export function ReportWizard() {
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
                 <Label htmlFor={`${uid}-loc`}>¿Dónde ocurrió?</Label>
-                <Input id={`${uid}-loc`} value={form.location} onChange={(e) => set("location", e.target.value)} maxLength={200} placeholder="Aula, pabellón, oficina, en línea…" aria-invalid={!!err("location")} />
+                <Input id={`${uid}-loc`} value={form.location} onChange={(e) => set("location", e.target.value)} maxLength={200} placeholder="Aula, facultad, oficina, en línea…" aria-invalid={!!err("location")} />
                 <FieldError message={err("location")} />
               </div>
               <div>
                 <Label htmlFor={`${uid}-date`}>¿Cuándo ocurrió?</Label>
-                <Input id={`${uid}-date`} type="date" max={today} value={form.incidentDate} onChange={(e) => set("incidentDate", e.target.value)} aria-invalid={!!err("incidentDate")} aria-describedby={`${uid}-date-h`} />
+                <DateField
+                  id={`${uid}-date`}
+                  min={MIN_INCIDENT_DATE}
+                  max={today}
+                  value={form.incidentDate}
+                  onValueChange={(value) => {
+                    setForm((f) => ({ ...f, incidentDate: value }));
+                    // While a date is being retyped its old message goes away; a finished one is judged at once.
+                    if (errors.incidentDate) setErrors((cur) => withDateError(cur, dateTextToIso(value) === null ? undefined : dateError(value)));
+                  }}
+                  onBlur={(e) => {
+                    const message = dateError(e.currentTarget.value);
+                    setErrors((cur) => withDateError(cur, message));
+                  }}
+                  aria-invalid={!!err("incidentDate")} aria-describedby={describedBy(`${uid}-date-h`, err("incidentDate") && `${uid}-date-e`)} />
+                <FieldError id={`${uid}-date-e`} message={err("incidentDate")} />
                 <Hint id={`${uid}-date-h`}>Una fecha aproximada basta. Déjala vacía si no la recuerdas.</Hint>
-                <FieldError message={err("incidentDate")} />
               </div>
-            </div>
-            <div>
-              <Label htmlFor={`${uid}-fac`}>Facultad o dependencia relacionada</Label>
-              <Select id={`${uid}-fac`} value={form.faculty} onChange={(e) => set("faculty", e.target.value)}>
-                <option value="">Prefiero no indicarla</option>
-                {FACULTIES.map((f) => (
-                  <option key={f} value={f}>{f}</option>
-                ))}
-              </Select>
-              {form.faculty === OTHER_FACULTY && (
-                <div className="mt-3">
-                  <Label htmlFor={`${uid}-faco`}>¿Cuál? <span className="font-normal text-ink-soft">(opcional)</span></Label>
-                  <Input
-                    id={`${uid}-faco`}
-                    autoFocus
-                    value={form.facultyOther}
-                    onChange={(e) => set("facultyOther", e.target.value)}
-                    maxLength={120}
-                    placeholder="Ej.: biblioteca, comedor"
-                  />
-                </div>
-              )}
-            </div>
-            <div>
-              <Label htmlFor={`${uid}-inv`}>Personas o cargos involucrados <span className="font-normal text-ink-soft">(opcional)</span></Label>
-              <Input id={`${uid}-inv`} value={form.involvedParties} onChange={(e) => set("involvedParties", e.target.value)} maxLength={500} placeholder="Por ejemplo: docente del curso, personal de ventanilla" aria-describedby={`${uid}-inv-h`} />
-              <Hint id={`${uid}-inv-h`}>No es obligatorio dar nombres. Un cargo o una descripción puede ser suficiente.</Hint>
-              <FieldError message={err("involvedParties")} />
             </div>
           </div>
         )}
 
-        {step === 3 && (
+        {step === 2 && (
           <div>
             <p className="max-w-prose text-[1rem] leading-relaxed text-ink-soft">
-              Fotos, capturas o documentos que respalden lo ocurrido. Son opcionales. Se guardan en privado, se analizan antes de que alguien pueda abrirlos y nunca tienen un enlace público.
+              Fotos, capturas o documentos que respalden lo ocurrido. Son opcionales. Se guardan en privado.
             </p>
             <label
               htmlFor={`${uid}-files`}
@@ -442,7 +425,7 @@ export function ReportWizard() {
               <span className="text-sm text-ink-soft">JPG, PNG, WEBP o PDF · hasta {MAX_MB} MB cada uno · máximo {MAX_FILES}</span>
               <input id={`${uid}-files`} type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </label>
-            <FieldError message={fileError} />
+            <FieldError message={fileError} className="break-words whitespace-pre-line" />
             {files.length > 0 && (
               <ul className="mt-5 divide-y divide-crease rounded-2xl border-2 border-crease bg-paper">
                 {files.map((f, i) => (
@@ -450,27 +433,46 @@ export function ReportWizard() {
                     {f.type === "application/pdf" ? <FileText className="size-5 shrink-0 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 shrink-0 text-ember" aria-hidden="true" />}
                     <span className="min-w-0 flex-1 truncate">{f.name}</span>
                     <span className="tabular shrink-0 text-sm text-ink-faint">{(f.size / 1048576).toFixed(1)} MB</span>
-                    <button type="button" onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-ink/6 hover:text-bad" aria-label={`Quitar ${f.name}`}>
+                    <button type="button" onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="-my-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-ink/6 hover:text-bad" aria-label={`Quitar ${f.name}`}>
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="mt-4 text-sm text-ink-soft">Consejo: revisa que las fotos no muestren datos de otras personas que no sean necesarios.</p>
+
           </div>
         )}
 
-        {step === 4 && (
+        {step === 3 && (
           <div className="space-y-6">
             <dl className="divide-y-2 divide-dashed divide-crease rounded-2xl border-2 border-crease bg-paper">
-              <Summary label="Modalidad" value={form.submissionType === "anonymous" ? "Anónimo" : `Confidencial${form.contactValue ? " · con contacto" : " · sin contacto"}`} onEdit={() => setStep(0)} />
-              <Summary label="Situación" value={form.category === "other" && form.categoryDetail.trim() ? `Otro · ${form.categoryDetail.trim()}` : categoryLabel(form.category)} onEdit={() => setStep(1)} />
-              <Summary label="Qué sucedió" value={form.description} onEdit={() => setStep(2)} long />
-              <Summary label="Dónde y cuándo" value={[form.location, form.incidentDate && new Date(`${form.incidentDate}T12:00:00`).toLocaleDateString("es-PE", { dateStyle: "long" })].filter(Boolean).join(" · ") || "Sin indicar"} onEdit={() => setStep(2)} />
-              <Summary label="Facultad o dependencia" value={toPayload(form).faculty || "Sin indicar"} onEdit={() => setStep(2)} />
-              <Summary label="Evidencias" value={files.length ? `${files.length} archivo${files.length > 1 ? "s" : ""}` : "Ninguna"} onEdit={() => setStep(3)} />
+              <Summary label="Situación" value={form.category === "other" && form.categoryDetail.trim() ? `Otro · ${form.categoryDetail.trim()}` : categoryLabel(form.category)} onEdit={() => goBackTo(0, "edit")} />
+              <Summary label="Qué sucedió" value={form.description} onEdit={() => goBackTo(1, "edit")} long />
+              <Summary label="Dónde y cuándo" value={[form.location, toPayload(form).incidentDate && new Date(`${toPayload(form).incidentDate}T12:00:00`).toLocaleDateString("es-PE", { dateStyle: "long" })].filter(Boolean).join(" · ") || "Sin indicar"} onEdit={() => goBackTo(1, "edit")} />
+              <Summary label="Evidencias" value={files.length ? `${files.length} archivo${files.length > 1 ? "s" : ""}` : "Ninguna"} onEdit={() => goBackTo(2, "edit")} />
             </dl>
+
+            <div>
+              <Label htmlFor={`${uid}-cval`}>Correo de contacto <span className="font-normal text-ink-soft">(opcional)</span></Label>
+              <Input
+                id={`${uid}-cval`}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={form.contactValue}
+                onChange={(e) => set("contactValue", e.target.value)}
+                maxLength={200}
+                placeholder="tucorreo@ejemplo.com"
+                aria-invalid={!!err("contact.value")}
+                aria-describedby={describedBy(`${uid}-cval-h`, err("contact.value") && `${uid}-cval-e`)}
+              />
+              <FieldError id={`${uid}-cval-e`} message={err("contact.value")} />
+              <Hint id={`${uid}-cval-h`}>
+                Solo si quieres que el equipo pueda escribirte.
+                Si lo dejas vacío, tu reporte es anónimo.
+              </Hint>
+            </div>
 
             <div className="space-y-3">
               <Check2 id={`${uid}-priv`} checked={form.acceptPrivacy} onChange={(v) => set("acceptPrivacy", v)} error={err("acceptPrivacy")}>
@@ -482,35 +484,62 @@ export function ReportWizard() {
             </div>
 
             {serverError && (
-              <Callout tone="bad" className="flex gap-3" >
-                <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                <span role="alert">{serverError}</span>
-              </Callout>
+              <div ref={serverErrorRef}>
+                <Callout tone="bad" className="flex gap-3">
+                  <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                  <span role="alert">{serverError}</span>
+                </Callout>
+              </div>
             )}
           </div>
         )}
 
-        <div className="mt-9 flex flex-col-reverse gap-3 border-t-2 border-dashed border-crease pt-6 sm:flex-row sm:items-center sm:justify-between">
-          {step > 0 ? (
-            <Button type="button" variant="ghost" onClick={back} disabled={submitting}>
+        {/* Phones: the actions stay at the bottom edge, under either thumb, while
+            the step scrolls. The last step is not pinned, so nobody sends the
+            report before passing the summary and the two declarations. */}
+        <div
+          className={cn(
+            "z-10 -mx-5 mt-8 flex items-center gap-2 border-t-2 border-dashed border-crease px-5 py-3 sm:static sm:mx-0 sm:mt-9 sm:justify-between sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0",
+            step < STEPS.length - 1 && "sticky bottom-0 -mb-8 rounded-b-[6px] bg-paper sm:mb-0",
+          )}
+        >
+          {fromReview ? null : step > 0 ? (
+            <Button type="button" variant="ghost" onClick={() => goBackTo(step - 1, "back")} disabled={submitting} className="h-13 px-3 sm:h-11 sm:px-5">
               <ArrowLeft className="size-4" aria-hidden="true" /> Atrás
             </Button>
           ) : (
-            <ButtonLink href="/" variant="ghost">Cancelar</ButtonLink>
+            <ButtonLink href="/" variant="ghost" className="h-13 px-3 sm:h-11 sm:px-5">Cancelar</ButtonLink>
           )}
           {step < STEPS.length - 1 ? (
-            <Button type="submit" size="lg">
-              Continuar <ArrowRight className="size-5" aria-hidden="true" />
+            <Button type="submit" size="lg" className="flex-1 px-4 sm:ml-auto sm:flex-none sm:px-7">
+              {fromReview ? "Guardar y volver a revisar" : "Continuar"} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
           ) : (
-            <Button type="submit" size="lg" loading={submitting}>
-              <Lock className="size-4" aria-hidden="true" /> Enviar reporte
+            <Button type="submit" size="lg" loading={submitting} className="flex-1 px-3 sm:flex-none sm:px-7">
+              {!submitting && <Lock className="size-4" aria-hidden="true" />} {submitting ? "Enviando…" : "Enviar reporte"}
             </Button>
           )}
         </div>
       </form>
     </div>
   );
+}
+
+/** Sets or clears the date's message, leaving the other fields' errors alone. */
+function withDateError(errors: Record<string, string>, message?: string) {
+  const next = { ...errors };
+  if (message) next.incidentDate = message;
+  else delete next.incidentDate;
+  return next;
+}
+
+/** The date field's own problem, if any, checked when the person leaves it. */
+function dateError(text: string): string | undefined {
+  const iso = dateTextToIso(text);
+  if (iso === null) return "Fecha incompleta.";
+  if (!iso) return undefined;
+  const parsed = incidentDateSchema.safeParse(iso);
+  return parsed.success ? undefined : parsed.error.issues[0]?.message;
 }
 
 function Stepper({ step }: { step: number }) {
@@ -543,36 +572,6 @@ function Stepper({ step }: { step: number }) {
   );
 }
 
-function ModeOption({ name, checked, onChange, icon, title, points }: {
-  name: string; checked: boolean; onChange: () => void; icon: React.ReactNode; title: string; points: string[];
-}) {
-  return (
-    <label
-      className={cn(
-        "relative flex cursor-pointer flex-col rounded-2xl border-2 bg-paper p-5 transition-[border-color,background-color,box-shadow] duration-150 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink",
-        checked ? "border-ember bg-[#fff1e6] shadow-[0_0_0_3px_rgb(196_64_26/0.12)]" : "border-ink/12 hover:border-ink/30",
-      )}
-    >
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
-      <span className="flex items-center justify-between">
-        <span className={cn("grid size-11 place-items-center rounded-full", checked ? "bg-ember text-white" : "bg-ember/10 text-ember")}>{icon}</span>
-        <span className={cn("grid size-6 place-items-center rounded-full border-2", checked ? "border-ember bg-ember" : "border-ink/30")}>
-          {checked && <Check className="size-3.5 text-white" strokeWidth={3.5} aria-hidden="true" />}
-        </span>
-      </span>
-      <span className="mt-4 font-display text-[1.45rem] font-extrabold">{title}</span>
-      <ul className="mt-2 space-y-1.5 text-[0.95rem] leading-snug text-ink-soft">
-        {points.map((p) => (
-          <li key={p} className="flex gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />
-            {p}
-          </li>
-        ))}
-      </ul>
-    </label>
-  );
-}
-
 function Summary({ label, value, onEdit, long }: { label: string; value: string; onEdit: () => void; long?: boolean }) {
   return (
     <div className="flex gap-4 px-4 py-3.5 sm:px-5">
@@ -580,7 +579,7 @@ function Summary({ label, value, onEdit, long }: { label: string; value: string;
         <dt className="text-sm font-semibold text-ink-soft">{label}</dt>
         <dd className={cn("mt-0.5 text-[1rem] break-words", long && "line-clamp-4 whitespace-pre-line")}>{value}</dd>
       </div>
-      <button type="button" onClick={onEdit} className="self-start rounded-full px-3 py-1 text-sm font-semibold text-ember hover:bg-ember/10">
+      <button type="button" onClick={onEdit} className="-my-1.5 -mr-2 min-h-11 self-start rounded-full px-3 text-sm font-semibold text-ember hover:bg-ember/10 active:bg-ember/10">
         Editar<span className="sr-only"> {label}</span>
       </button>
     </div>
@@ -590,29 +589,31 @@ function Summary({ label, value, onEdit, long }: { label: string; value: string;
 function Check2({ id, checked, onChange, error, children }: { id: string; checked: boolean; onChange: (v: boolean) => void; error?: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-[1rem] leading-snug">
+      <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-[1rem] leading-snug">
         <input
           id={id}
           type="checkbox"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           aria-invalid={!!error}
-          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[#c4401a]"
+          className="size-6 shrink-0 cursor-pointer accent-[#c4401a]"
         />
         <span>{children}</span>
       </label>
-      <FieldError message={error} />
+      <FieldError message={error} className="mt-0 pl-9" />
     </div>
   );
 }
 
-function Receipt({ result, uploads, onRetry, headingRef }: {
+function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
+  onSaved: () => void;
   result: Result;
   uploads: UploadState[];
   onRetry: (files: File[]) => void;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const failed = uploads.filter((u) => u.status === "failed");
   const busy = uploads.some((u) => u.status === "queued" || u.status === "uploading");
 
@@ -620,9 +621,12 @@ function Receipt({ result, uploads, onRetry, headingRef }: {
     try {
       await navigator.clipboard.writeText(result.trackingCode);
       setCopied(true);
+      setCopyFailed(false);
+      onSaved();
       setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
+      setCopyFailed(true);
     }
   }
 
@@ -633,7 +637,7 @@ function Receipt({ result, uploads, onRetry, headingRef }: {
       `Reporte: ${result.reference}`,
       `Código privado: ${result.trackingCode}`,
       "",
-      "Consulta el estado en /seguimiento.",
+      `Consulta el estado en ${window.location.origin}/seguimiento`,
       "Guárdalo en un lugar seguro. No se puede recuperar si lo pierdes.",
     ].join("\n");
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -642,6 +646,7 @@ function Receipt({ result, uploads, onRetry, headingRef }: {
     a.download = `off-campus-${result.reference}.txt`;
     a.click();
     URL.revokeObjectURL(url);
+    onSaved();
   }
 
   return (
@@ -657,20 +662,24 @@ function Receipt({ result, uploads, onRetry, headingRef }: {
 
         <div className="mt-6 rounded-2xl border-2 border-ink bg-paper p-5">
           <p className="text-sm font-semibold text-ink-soft">Código privado</p>
-          <p className="tabular mt-1 font-mono text-[1.15rem] font-bold tracking-wide break-all sm:text-[1.3rem]" aria-label={`Código privado: ${result.trackingCode.split("").join(" ")}`}>
-            {result.trackingCode}
+          <p className="tabular mt-1 font-mono text-[1.15rem] font-bold tracking-wide select-all sm:text-[1.3rem]" aria-label={`Código privado: ${result.trackingCode.split("").join(" ")}`}>
+            {/* Wraps between groups of five, never inside one. */}
+            {result.trackingCode.split("-").map((group, i, all) => (
+              <span key={i}><span className="whitespace-nowrap">{group}{i < all.length - 1 && "-"}</span><wbr /></span>
+            ))}
           </p>
           <p className="mt-3 text-sm text-ink-soft">Referencia del reporte: <span className="font-semibold text-ink">{result.reference}</span></p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <Button type="button" onClick={copy} size="sm">
+            <Button type="button" onClick={copy}>
               {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
               {copied ? "Copiado" : "Copiar código"}
             </Button>
-            <Button type="button" variant="outline" onClick={download} size="sm">
+            <Button type="button" variant="outline" onClick={download}>
               <Download className="size-4" aria-hidden="true" /> Descargar .txt
             </Button>
           </div>
           <span className="sr-only" aria-live="polite">{copied ? "Código copiado" : ""}</span>
+          {copyFailed && <FieldError message="No se pudo copiar. Mantén presionado el código para copiarlo, o descárgalo." />}
         </div>
 
         {uploads.length > 0 && (
@@ -697,11 +706,11 @@ function Receipt({ result, uploads, onRetry, headingRef }: {
 
         <div className="mt-7 flex items-start gap-3 rounded-xl bg-paper-2 p-4 text-[0.95rem] leading-relaxed">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
-          <span>Tu reporte no es público. Solo administradores autorizados pueden leerlo. Si pierdes el código, no podemos recuperarlo porque no lo guardamos.</span>
+          <span>Tu reporte no es público. Solo administradores autorizados pueden leerlo. Si pierdes el código, no podemos recuperarlo.</span>
         </div>
       </div>
-      <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-        <ButtonLink href="/seguimiento" variant="light">Ir a seguimiento</ButtonLink>
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <ButtonLink href="/seguimiento" variant="light">Consultar mi reporte</ButtonLink>
         <ButtonLink href="/" variant="outline-light">Volver al inicio</ButtonLink>
       </div>
     </div>
