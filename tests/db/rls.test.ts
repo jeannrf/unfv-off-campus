@@ -293,6 +293,14 @@ describe("evidence", () => {
     ).rejects.toThrow(/too many files/);
   });
 
+  it("accepts compressed audio", async () => {
+    const token = "tok-audio";
+    await submitReport({ token });
+    const [row] = await run<{ id: string }>({ kind: "service" },
+      "select public.register_evidence($1, 'q/a.mp3', 'audio-1.mp3', 'audio/mpeg', 10, $2) as id", [hash(token), "d".repeat(64)]);
+    expect(row.id).toBeTruthy();
+  });
+
   it("rejects disallowed MIME types at the database level", async () => {
     await expect(
       run({ kind: "service" }, "select public.register_evidence($1, 'q/x.html', 'x.html', 'text/html', 10, $2)",

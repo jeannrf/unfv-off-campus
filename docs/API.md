@@ -25,7 +25,7 @@ Cuerpo JSON (≤ 64 KB), validado con `reportSchema` (`src/lib/validation.ts`):
 `201 { reference, trackingCode }`: el código se devuelve **solo esta vez**. Errores: `403` origen, `413` tamaño, `422` validación (`fields`), `429` límite (5/hora), `503` sin configurar o servicio caído.
 
 ### `POST /api/evidence`
-`multipart/form-data` con `code` (código privado) y `file` (una imagen JPG, PNG o WEBP, ≤ 4 MB). Comprueba el tipo por los bytes reales, vuelve a codificar la imagen como JPEG nuevo sin metadatos (`cleanEvidence`), descarta el original y guarda la copia con nombre aleatorio. `201 { ok, name }`. Errores: `404` código inválido, `413`, `422` (formato, límite de archivos, ventana cerrada, imagen ilegible), `429` (30/hora).
+`multipart/form-data` con `code` (código privado) y `file` (una imagen JPG, PNG o WEBP, o un audio MP3 mono de 16 kHz y 32 kbps como el que genera el formulario, ≤ 4 MB). Comprueba el tipo por los bytes reales, vuelve a codificar la imagen como JPEG nuevo sin metadatos (`cleanEvidence`), descarta el original (el audio se acepta solo si cada trama tiene ese formato exacto) y guarda la copia con nombre aleatorio. `201 { ok, name }`. Errores: `404` código inválido, `413`, `422` (formato, límite de archivos, ventana cerrada, imagen ilegible), `429` (30/hora).
 
 ### `POST /api/tracking`
 `{ "code": "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" }` → `200 { report: { reference, status, created_at, updated_at, messages[] } }`. Nunca devuelve testimonio, evidencias, contactos ni identidad de administradores. `404` genérico para código inexistente, vencido o revocado; `429` (10 cada 10 min, se cuenta antes de validar el formato).

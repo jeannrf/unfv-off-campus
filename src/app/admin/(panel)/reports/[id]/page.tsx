@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowDown, ArrowLeft, Download, FileText, ImageIcon, ShieldAlert } from "lucide-react";
+import { AudioLines, ArrowDown, ArrowLeft, Download, FileText, ImageIcon, ShieldAlert } from "lucide-react";
 import { Panel, StatusBadge, fmtDate } from "@/components/admin-ui";
 import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
@@ -27,6 +27,16 @@ const ACTION_LABEL: Record<string, string> = {
 const SCAN_LABEL: Record<string, string> = {
   pending: "Sin revisar: se subió antes del cambio de sistema", clean: "Lista para descargar", infected: "Bloqueado: no pasó el análisis", error: "Sin revisar",
 };
+
+/** "Imagen 1", "Imagen 2", "Audio 1"…: each kind has its own numbering. */
+function numbered(evidence: Evidence[]) {
+  const seen: Record<string, number> = {};
+  return evidence.map((e) => {
+    const [kind, icon] = e.mime_type.startsWith("audio/") ? ["Audio", AudioLines] as const : e.mime_type === "application/pdf" ? ["Archivo", FileText] as const : ["Imagen", ImageIcon] as const;
+    seen[kind] = (seen[kind] ?? 0) + 1;
+    return { ...e, icon, label: `${kind} ${seen[kind]}` };
+  });
+}
 
 export default async function ReportDetailPage({ params }: PageProps<"/admin/reports/[id]">) {
   const admin = await requireAdmin();
@@ -73,7 +83,7 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
                 ["Correo de contacto", r.has_contact ? "Sí dejó" : "No dejó"],
                 ["Recibido", fmtDate(r.created_at, true)],
                 ["Última actualización", fmtDate(r.updated_at, true)],
-                ["Fecha aproximada del incidente", r.incident_date ? fmtDate(`${r.incident_date}T12:00:00Z`) : "Sin indicar"],
+                ["Cuándo o desde cuándo (aprox.)", r.incident_date ? fmtDate(`${r.incident_date}T12:00:00Z`) : "Sin indicar"],
                 ["Lugar", r.location ?? "Sin indicar"],
                 // No longer asked in the form; shown only if an older report has them.
                 ...(r.faculty ? [["Facultad o dependencia", r.faculty]] : []),
@@ -93,16 +103,16 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
               <p className="text-sm text-ink-soft">Sin archivos adjuntos.</p>
             ) : (
               <ul className="divide-y divide-crease">
-                {evidence.map((e, i) => (
+                {numbered(evidence).map((e) => (
                   <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
-                    {e.mime_type === "application/pdf" ? <FileText className="size-5 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 text-ember" aria-hidden="true" />}
+                    <e.icon className="size-5 text-ember" aria-hidden="true" />
                     <div className="min-w-0 flex-1 basis-48">
-                      <p className="font-medium">{e.mime_type === "application/pdf" ? "Archivo" : "Imagen"} {i + 1}</p>
+                      <p className="font-medium">{e.label}</p>
                       <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB · {SCAN_LABEL[e.scan_status]}</p>
                     </div>
                     {e.scan_status === "clean" ? (
                       <a href={`/api/admin/evidence/${e.id}`} className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink/80 px-3 py-1.5 pointer-coarse:min-h-11 text-sm font-semibold text-ink no-underline hover:bg-ink hover:text-paper">
-                        <Download className="size-4" aria-hidden="true" /> Descargar<span className="sr-only"> {i + 1}</span>
+                        <Download className="size-4" aria-hidden="true" /> Descargar<span className="sr-only"> {e.label}</span>
                       </a>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-sm text-warn"><ShieldAlert className="size-4" aria-hidden="true" /> No disponible</span>

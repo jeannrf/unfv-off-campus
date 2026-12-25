@@ -21,6 +21,8 @@ export async function proxy(request: NextRequest) {
     // user-provided content is ever rendered as style.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    // The form reads the length of a chosen audio before compressing it.
+    "media-src 'self' blob:",
     "font-src 'self'",
     `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ""}${isDev ? " ws:" : ""}`,
     "object-src 'none'",

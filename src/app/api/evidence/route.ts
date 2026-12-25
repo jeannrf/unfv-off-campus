@@ -14,7 +14,7 @@ export function GET() {
 }
 
 /**
- * POST /api/evidence (multipart: code, file) — attaches ONE picture to the
+ * POST /api/evidence (multipart: code, file) — attaches ONE picture or audio to the
  * report that owns the private code, within the upload window. Only a clean
  * re-encoded copy is stored, privately and under a random name; the uploaded
  * file itself is discarded (see cleanEvidence).
@@ -72,7 +72,8 @@ export async function POST(request: Request) {
 
   // Only the form's own numbering is accepted: a real file name may say who
   // sent it ("foto de Ana.jpg") and is never stored.
-  const name = /^imagen-[1-9]$/.test(file.name) ? `${file.name}.jpg` : "imagen.jpg";
+  const number = /^(?:imagen|audio)(-[1-9])$/.exec(file.name)?.[1] ?? "";
+  const name = `${check.kind}${number}.${check.ext}`;
 
   const { data: evidenceId, error } = await service.rpc("register_evidence", {
     p_token_hash: tokenHash,

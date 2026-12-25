@@ -9,11 +9,12 @@ export default function AyudaPage() {
   return (
     <ReadPage title="¿Cómo funciona?" intro={<p>Todo lo que pasa con tu reporte, desde que lo envías hasta que se cierra.</p>}>
       <h2>Antes de empezar</h2>
-      <p>No necesitas cuenta. Ten a mano, si quieres, las fotos o capturas que respalden lo ocurrido. El formulario tiene cuatro pasos y no guarda borradores: nada se envía hasta que confirmes al final.</p>
+      <p>No necesitas cuenta. Ten a mano, si quieres, las fotos, capturas o audios que respalden lo ocurrido. El formulario tiene cuatro pasos y no guarda borradores: nada se envía hasta que confirmes al final.</p>
 
-      <h2>Fotos y capturas</h2>
-      <p>Puedes adjuntar hasta 5 imágenes. De cada una guardamos una copia nueva, sin datos ocultos como la ubicación o el modelo del celular, y descartamos el archivo que subiste. <strong>Conserva los originales</strong>: podrían hacerte falta si haces una denuncia formal. Si tienes un PDF, adjunta capturas de sus páginas.</p>
+      <h2>Fotos, capturas y audios</h2>
+      <p>Puedes adjuntar hasta 5 archivos entre imágenes y audios. De cada imagen guardamos una copia nueva, sin datos ocultos como la ubicación o el modelo del celular, y descartamos el archivo que subiste. <strong>Conserva los originales</strong>: podrían hacerte falta si haces una denuncia formal. Si tienes un PDF, adjunta capturas de sus páginas.</p>
       <p>Lo que se ve en la imagen no cambia. Si te preocupa que te identifiquen, tapa nombres, rostros o mensajes antes de subirla.</p>
+      <p>Cada audio puede durar hasta 10 minutos. Tu dispositivo lo comprime y le quita los datos ocultos antes de enviarlo, pero la voz se conserva y puede identificar a quien habla. No recibimos videos: adjunta capturas y cuenta en la descripción que lo tienes.</p>
 
       <h2>Con o sin correo de contacto</h2>
       <p>Al final puedes dejar un correo para que el personal institucional pueda escribirte. Es opcional, se guarda cifrado y separado de tu relato, y el equipo estudiantil no puede verlo.</p>

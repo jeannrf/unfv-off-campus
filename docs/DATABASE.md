@@ -11,6 +11,7 @@ PostgreSQL en Supabase. Migraciones versionadas en `supabase/migrations/`:
 | `…0005_google_sign_in.sql` | El panel exige sesión iniciada con Google (`amr` = `oauth`) en lugar de MFA TOTP |
 | `…0006_four_statuses.sql` | Cuatro estados (Recibido, En revisión, Atendido, Cerrado); se eliminan «Pendiente de información», «Derivado» y `admin_refer` |
 | `…0007_retention_resolved.sql` | La retención borra también los reportes atendidos, no solo los cerrados |
+| `…0008_audio_evidence.sql` | Permite `audio/mpeg` en `evidence` y en el bucket |
 
 No se guardan binarios en Postgres. El esquema `app` no se expone por la API de datos.
 
@@ -34,7 +35,7 @@ rate_limits, app_settings: independientes
 
 **reports**: `id` UUID · `reference` (`OC-XXXXXX`, no secreta) · `category` (enum) · `category_detail` (3 a 120, solo si `category = 'other'`) · `description` (30 a 10 000) · `faculty` e `involved_parties` (ya no se piden; solo reportes antiguos) · `location` · `incident_date` (no futura) · `status` (enum, por defecto `RECEIVED`) · `submission_type` (`anonymous` | `confidential`) · `created_at` · `updated_at` (trigger).
 
-**evidence**: `id` · `report_id` · `storage_path` (aleatorio, único) · `original_filename` (`imagen-N.jpg`; el nombre real no se guarda) · `mime_type` (lista cerrada) · `file_size` · `sha256` · `scan_status` (`clean` = copia recodificada, descargable; `pending`, `infected` y `error` vienen del sistema anterior y siguen bloqueadas) · `scanned_at` · `created_at`.
+**evidence**: `id` · `report_id` · `storage_path` (aleatorio, único) · `original_filename` (`imagen-N.jpg` o `audio-N.mp3`; el nombre real no se guarda) · `mime_type` (lista cerrada) · `file_size` · `sha256` · `scan_status` (`clean` = copia recodificada, descargable; `pending`, `infected` y `error` vienen del sistema anterior y siguen bloqueadas) · `scanned_at` · `created_at`.
 
 **report_contacts**: `id` · `report_id` (único) · `contact_type` (`email` | `phone` | `other`) · `encrypted_contact_value` (`v1:` AES-256-GCM) · `created_at`.
 

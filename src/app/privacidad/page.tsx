@@ -27,6 +27,7 @@ export default function PrivacidadPage() {
       <p>El correo que decidas dejar. Se cifra antes de guardarse, se almacena separado del testimonio y únicamente lo puede ver el personal institucional autorizado y el superadministrador. El equipo estudiantil no puede verlo.</p>
       <h3>Evidencias</h3>
       <p>Las imágenes (JPG, PNG, WEBP) que adjuntes. De cada una guardamos una copia nueva sin sus datos ocultos (ubicación, fecha, modelo del celular) ni el nombre que tenía («Imagen 1», «Imagen 2»…), y descartamos el archivo original. El equipo sí ve todo lo que aparece en la imagen.</p>
+      <p>Los audios que adjuntes. Tu dispositivo los comprime antes de enviarlos: solo llega el sonido, sin el nombre del archivo ni sus datos ocultos. El equipo escucha todo lo que contienen, y <strong>una voz puede identificar a una persona</strong> aunque el reporte sea anónimo.</p>
 
       <h2>Lo que no hacemos</h2>
       <ul>

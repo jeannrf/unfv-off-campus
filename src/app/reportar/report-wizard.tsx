@@ -3,20 +3,25 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download, ImageIcon, Lock, Paperclip, ShieldCheck, Trash2,
+  AlertTriangle, ArrowLeft, ArrowRight, AudioLines, Check, Copy, ImageDown, ImageIcon, Loader2, Lock, ShieldCheck, Trash2,
 } from "lucide-react";
 import { Spark } from "@/components/brand/sparks";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Callout, FieldError, Hint, Input, Label, Textarea } from "@/components/ui/field";
 import { dateTextToIso } from "@/lib/date-text";
+import { MAX_AUDIO_MINUTES } from "@/lib/audio-format";
 import { cn } from "@/lib/cn";
+import { saveCodeImage } from "@/lib/code-image";
+import { compressAudio, isAudio } from "@/lib/compress-audio";
 import { EVIDENCE_MIME, OPEN_CATEGORIES, categoryLabel } from "@/lib/domain";
 import { shrinkImage } from "@/lib/shrink-image";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { MIN_INCIDENT_DATE, fieldErrors, incidentDateSchema, limaToday, reportSchema } from "@/lib/validation";
 
 const MAX_FILES = 5;
+// Kept apart from pictures: a pictures-only field opens the gallery on phones.
+const ACCEPT_AUDIO = "audio/*,.opus,.ogg,.m4a,.amr";
 const ACCEPT = EVIDENCE_MIME.join(","); // as MIME types, iPhones convert HEIC photos to JPG
 
 const LEAVE_REPORT = "Tu reporte no se ha enviado. Si sales ahora, lo escrito se pierde. ¿Salir de todos modos?";
@@ -44,7 +49,15 @@ const EMPTY: Form = {
   truthful: false,
 };
 
-type Attachment = { file: File; n: number };
+/** `label` is the generic name sent instead of the real one: "imagen-1", "audio-1"… */
+type Attachment = { file: File; label: string };
+
+function labelled(files: File[]): Attachment[] {
+  let images = 0;
+  let audios = 0;
+  return files.map((file) => ({ file, label: isAudio(file) ? `audio-${++audios}` : `imagen-${++images}` }));
+}
+
 type UploadState = Attachment & { status: "queued" | "uploading" | "done" | "failed"; message?: string };
 type Result = { reference: string; trackingCode: string };
 
@@ -83,7 +96,7 @@ export function ReportWizard() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string>();
-  const [preparing, setPreparing] = useState(false);
+  const [preparing, setPreparing] = useState<string | null>(null); // what is being done, while it is
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string>();
@@ -210,34 +223,41 @@ export function ReportWizard() {
   async function addFiles(incoming: File[]) {
     if (!incoming.length) return;
     setFileError(undefined);
-    setPreparing(true);
+    setPreparing("Preparando…");
     const accepted: File[] = [];
     const rejected: string[] = [];
-    // One at a time: decoding several big photos at once can crash a phone tab.
+    // One at a time: decoding several big files at once can crash a phone tab.
     for (const f of incoming) {
       if (files.length + accepted.length >= MAX_FILES) {
-        rejected.push(`Puedes adjuntar hasta ${MAX_FILES} imágenes; las demás no se añadieron.`);
+        rejected.push(`Puedes adjuntar hasta ${MAX_FILES} archivos; los demás no se añadieron.`);
         break;
       }
-      if (f.type === "application/pdf") {
+      if (f.type.startsWith("video/")) {
+        rejected.push(`«${f.name}» es un video y no podemos recibirlo. Adjunta capturas y cuéntanos en la descripción que lo tienes.`);
+      } else if (f.type === "application/pdf") {
         rejected.push(`«${f.name}» es un PDF. Adjunta capturas de sus páginas.`);
-        continue;
+      } else if (isAudio(f)) {
+        setPreparing("Comprimiendo audio…");
+        const audio = await compressAudio(f, (percent) => setPreparing(`Comprimiendo audio… ${percent} %`));
+        if (audio.ok) accepted.push(audio.file);
+        else if (audio.reason === "long") rejected.push(`«${f.name}» dura más de ${MAX_AUDIO_MINUTES} minutos. Recorta la parte importante o divídelo.`);
+        else rejected.push(`Este dispositivo no pudo leer «${f.name}». Prueba desde otro equipo o guárdalo como MP3 o M4A.`);
+      } else if ((EVIDENCE_MIME as readonly string[]).includes(f.type)) {
+        setPreparing("Preparando imágenes…");
+        const ready = await shrinkImage(f);
+        if (ready) accepted.push(ready);
+        else rejected.push(`No pudimos reducir «${f.name}». Prueba con una captura de pantalla de ella.`);
+      } else {
+        rejected.push(`«${f.name}» no es un formato permitido. Usa imágenes JPG, PNG o WEBP, o audios.`);
       }
-      if (!(EVIDENCE_MIME as readonly string[]).includes(f.type)) {
-        rejected.push(`«${f.name}» no es un formato permitido. Usa JPG, PNG o WEBP.`);
-        continue;
-      }
-      const ready = await shrinkImage(f);
-      if (ready) accepted.push(ready);
-      else rejected.push(`No pudimos reducir «${f.name}». Prueba con una captura de pantalla de ella.`);
     }
     if (rejected.length) setFileError(rejected.join("\n"));
     setFiles((cur) => [...cur, ...accepted].slice(0, MAX_FILES));
-    setPreparing(false);
+    setPreparing(null);
   }
 
   async function uploadAll(code: string, queue: Attachment[]) {
-    setUploads(queue.map(({ file, n }) => ({ file, n, status: "queued" })));
+    setUploads(queue.map((a) => ({ ...a, status: "queued" })));
     let nextIndex = 0;
     async function worker() {
       while (nextIndex < queue.length) await uploadOne(nextIndex++);
@@ -246,7 +266,7 @@ export function ReportWizard() {
       setUploads((u) => u.map((s, j) => (j === i ? { ...s, status: "uploading" } : s)));
       const body = new FormData();
       body.set("code", code);
-      body.set("file", queue[i].file, `imagen-${queue[i].n}`); // the real name stays on the device
+      body.set("file", queue[i].file, queue[i].label); // the real name stays on the device
       let status: UploadState["status"] = "failed";
       let message: string | undefined;
       try {
@@ -296,7 +316,7 @@ export function ReportWizard() {
       }
       const r = json as Result;
       setResult(r);
-      if (files.length) await uploadAll(r.trackingCode, files.map((file, i) => ({ file, n: i + 1 })));
+      if (files.length) await uploadAll(r.trackingCode, labelled(files));
     } catch {
       setServerError("No hay conexión. Tu reporte no se envió; revisa tu internet e inténtalo otra vez.");
     } finally {
@@ -402,14 +422,14 @@ export function ReportWizard() {
               </div>
               <FieldError id={`${uid}-desc-e`} message={err("description")} />
             </div>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid gap-6">
               <div>
-                <Label htmlFor={`${uid}-loc`}>¿Dónde ocurrió?</Label>
+                <Label htmlFor={`${uid}-loc`}>¿Dónde ocurrió? <span className="font-normal text-ink-soft">(opcional)</span></Label>
                 <Input id={`${uid}-loc`} value={form.location} onChange={(e) => set("location", e.target.value)} maxLength={200} placeholder="Aula, facultad, oficina, en línea…" aria-invalid={!!err("location")} />
                 <FieldError message={err("location")} />
               </div>
               <div>
-                <Label htmlFor={`${uid}-date`}>¿Cuándo ocurrió?</Label>
+                <Label htmlFor={`${uid}-date`}>¿Cuándo o desde cuándo ocurrió? <span className="font-normal text-ink-soft">(opcional)</span></Label>
                 <DateField
                   id={`${uid}-date`}
                   min={MIN_INCIDENT_DATE}
@@ -426,7 +446,7 @@ export function ReportWizard() {
                   }}
                   aria-invalid={!!err("incidentDate")} aria-describedby={describedBy(`${uid}-date-h`, err("incidentDate") && `${uid}-date-e`)} />
                 <FieldError id={`${uid}-date-e`} message={err("incidentDate")} />
-                <Hint id={`${uid}-date-h`}>Una fecha aproximada basta. Déjala vacía si no la recuerdas.</Hint>
+                <Hint id={`${uid}-date-h`}>Una fecha aproximada basta. Si no la recuerdas, déjala vacía.</Hint>
               </div>
             </div>
           </div>
@@ -435,23 +455,21 @@ export function ReportWizard() {
         {current === "evidence" && (
           <div>
             <p className="max-w-prose text-[1rem] leading-relaxed text-ink-soft">
-              Fotos o capturas que respalden lo ocurrido. Son opcionales y se guardan en privado, sin datos ocultos como la ubicación.
+              Fotos, capturas o audios que respalden lo ocurrido. Son opcionales y se guardan en privado, sin datos ocultos como la ubicación.
             </p>
-            <label
-              htmlFor={`${uid}-files`}
-              className="mt-5 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/25 bg-paper px-5 py-9 text-center transition-colors hover:border-ember hover:bg-[#fff6ee] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ink"
-            >
-              <Paperclip className="size-7 text-ember" aria-hidden="true" />
-              <span className="font-semibold" aria-live="polite">{preparing ? "Preparando imágenes…" : "Elegir imágenes"}</span>
-              <span className="text-sm text-ink-soft">JPG, PNG o WEBP · máximo {MAX_FILES}</span>
-              <input id={`${uid}-files`} type="file" multiple accept={ACCEPT} disabled={preparing} className="sr-only" onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-            </label>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <FilePicker icon={ImageIcon} title="Elegir imágenes" detail="JPG, PNG o WEBP" accept={ACCEPT} disabled={!!preparing} onPick={addFiles} />
+              <FilePicker icon={AudioLines} title="Elegir audios" detail={`Hasta ${MAX_AUDIO_MINUTES} minutos cada uno`} accept={ACCEPT_AUDIO} disabled={!!preparing} onPick={addFiles} />
+            </div>
+            <p className="mt-2 flex items-center gap-2 text-sm text-ink-soft" aria-live="polite">
+              {preparing ? <><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {preparing}</> : `Máximo ${MAX_FILES} archivos en total.`}
+            </p>
             <FieldError message={fileError} className="break-words whitespace-pre-line" />
             {files.length > 0 && (
               <ul className="mt-5 divide-y divide-crease rounded-2xl border-2 border-crease bg-paper">
                 {files.map((f, i) => (
                   <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-4 py-3">
-                    <ImageIcon className="size-5 shrink-0 text-ember" aria-hidden="true" />
+                    {isAudio(f) ? <AudioLines className="size-5 shrink-0 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 shrink-0 text-ember" aria-hidden="true" />}
                     <span className="min-w-0 flex-1 truncate">{f.name}</span>
                     <span className="tabular shrink-0 text-sm text-ink-faint">{(f.size / 1048576).toFixed(1)} MB</span>
                     <button type="button" onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="-my-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-ink/6 hover:text-bad" aria-label={`Quitar ${f.name}`}>
@@ -461,7 +479,10 @@ export function ReportWizard() {
                 ))}
               </ul>
             )}
-            <Hint className="mt-4">Guardamos una copia y descartamos el archivo: conserva tus originales. El equipo verá todo lo que aparece en la imagen; tapa lo que pueda identificarte.</Hint>
+            <Hint className="mt-4">Guardamos una copia y descartamos el archivo: conserva tus originales. El equipo verá y escuchará todo lo que contengan: tapa en las imágenes lo que pueda identificarte.</Hint>
+            {files.some(isAudio) && (
+              <Callout tone="warn" className="mt-4">La voz puede identificarte, a ti o a otras personas, aunque tu reporte sea anónimo. Si te preocupa, quita el audio y cuenta en la descripción lo que se escucha.</Callout>
+            )}
           </div>
         )}
 
@@ -471,7 +492,7 @@ export function ReportWizard() {
               <Summary label="Situación" value={form.category === "other" && form.categoryDetail.trim() ? `Otro · ${form.categoryDetail.trim()}` : categoryLabel(form.category)} onEdit={() => editStep("category")} />
               <Summary label="Qué sucedió" value={form.description} onEdit={() => editStep("story")} long />
               <Summary label="Dónde y cuándo" value={[form.location, toPayload(form).incidentDate && new Date(`${toPayload(form).incidentDate}T12:00:00`).toLocaleDateString("es-PE", { dateStyle: "long" })].filter(Boolean).join(" · ") || "Sin indicar"} onEdit={() => editStep("story")} />
-              <Summary label="Evidencias" value={files.length ? `${files.length} ${files.length > 1 ? "imágenes" : "imagen"}` : "Ninguna"} onEdit={() => editStep("evidence")} />
+              <Summary label="Evidencias" value={files.length ? `${files.length} ${files.length > 1 ? "archivos" : "archivo"}` : "Ninguna"} onEdit={() => editStep("evidence")} />
             </dl>
 
             <div>
@@ -532,7 +553,7 @@ export function ReportWizard() {
             <ButtonLink href="/" variant="ghost" className="h-13 px-3 sm:h-11 sm:px-5">Cancelar</ButtonLink>
           )}
           {step < STEPS.length - 1 ? (
-            <Button type="submit" size="lg" disabled={preparing} className="flex-1 px-4 sm:ml-auto sm:flex-none sm:px-7">
+            <Button type="submit" size="lg" disabled={!!preparing} className="flex-1 px-4 sm:ml-auto sm:flex-none sm:px-7">
               {fromReview ? "Guardar y volver a revisar" : "Continuar"} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
           ) : (
@@ -626,6 +647,24 @@ function Check2({ id, checked, onChange, error, children }: { id: string; checke
   );
 }
 
+function FilePicker({ icon: Icon, title, detail, accept, disabled, onPick }: {
+  icon: typeof ImageIcon;
+  title: string;
+  detail: string;
+  accept: string;
+  disabled: boolean;
+  onPick: (files: File[]) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-ink/25 bg-paper px-4 py-6 text-center transition-colors hover:border-ember hover:bg-[#fff6ee] has-disabled:cursor-progress has-disabled:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ink">
+      <Icon className="size-7 text-ember" aria-hidden="true" />
+      <span className="font-semibold">{title}</span>
+      <span className="text-sm text-ink-soft">{detail}</span>
+      <input type="file" multiple accept={accept} disabled={disabled} className="sr-only" onChange={(e) => { onPick(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+    </label>
+  );
+}
+
 function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
   onSaved: () => void;
   result: Result;
@@ -635,6 +674,7 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [picture, setPicture] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const failed = uploads.filter((u) => u.status === "failed");
   const busy = uploads.some((u) => u.status === "queued" || u.status === "uploading");
 
@@ -651,23 +691,15 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
     }
   }
 
-  function download() {
-    const text = [
-      "OFF CAMPUS — Código privado de seguimiento",
-      "",
-      `Reporte: ${result.reference}`,
-      `Código privado: ${result.trackingCode}`,
-      "",
-      `Consulta el estado en ${window.location.origin}/seguimiento`,
-      "Guárdalo en un lugar seguro. No se puede recuperar si lo pierdes.",
-    ].join("\n");
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `off-campus-${result.reference}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onSaved();
+  async function savePicture() {
+    setPicture("saving");
+    try {
+      const saved = await saveCodeImage(result);
+      setPicture(saved ? "saved" : "idle");
+      if (saved) onSaved();
+    } catch {
+      setPicture("failed");
+    }
   }
 
   return (
@@ -695,12 +727,14 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
               {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
               {copied ? "Copiado" : "Copiar código"}
             </Button>
-            <Button type="button" variant="outline" onClick={download}>
-              <Download className="size-4" aria-hidden="true" /> Descargar .txt
+            <Button type="button" variant="outline" onClick={savePicture} disabled={picture === "saving"}>
+              {picture === "saved" ? <Check className="size-4" aria-hidden="true" /> : <ImageDown className="size-4" aria-hidden="true" />}
+              {picture === "saved" ? "Foto guardada" : "Guardar como foto"}
             </Button>
           </div>
-          <span className="sr-only" aria-live="polite">{copied ? "Código copiado" : ""}</span>
-          {copyFailed && <FieldError message="No se pudo copiar. Mantén presionado el código para copiarlo, o descárgalo." />}
+          <span className="sr-only" aria-live="polite">{copied ? "Código copiado" : picture === "saved" ? "Foto guardada" : ""}</span>
+          {copyFailed && <FieldError message="No se pudo copiar. Mantén presionado el código para copiarlo, o guárdalo como foto." />}
+          {picture === "failed" && <FieldError message="No se pudo guardar la foto. Haz una captura de pantalla o copia el código." />}
         </div>
 
         {uploads.length > 0 && (
@@ -712,14 +746,14 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
                   <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", u.status === "done" ? "bg-ok" : u.status === "failed" ? "bg-bad" : "animate-pulse bg-warn")} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="break-all">{u.file.name}</span>
-                    <span className="text-ink-soft"> — {u.status === "done" ? "recibida" : u.status === "failed" ? u.message : "subiendo…"}</span>
+                    <span className="text-ink-soft"> — {u.status === "done" ? "recibido" : u.status === "failed" ? u.message : "subiendo…"}</span>
                   </span>
                 </li>
               ))}
             </ul>
             {failed.length > 0 && !busy && (
               <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onRetry(failed)}>
-                Reintentar imágenes fallidas
+                Reintentar archivos fallidos
               </Button>
             )}
           </div>

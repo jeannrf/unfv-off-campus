@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Compartir mi experiencia", robots: {
 
 export default function ReportarPage() {
   return (
-    <div className="field min-h-dvh pb-20">
+    <div className="field min-h-dvh pb-6 sm:pb-20">
       <SiteHeader showCta={false} />
       <main id="contenido" className="mx-auto mt-4 max-w-3xl px-4 sm:mt-12 sm:px-8">
         <ReportWizard />

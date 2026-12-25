@@ -8,7 +8,7 @@ export const CATEGORIES = [
   { value: "psychological_abuse", label: "Maltrato psicológico", hint: "Humillaciones, gritos, amenazas o aislamiento.", retired: true },
   { value: "academic_irregularity", label: "Irregularidad académica", hint: "Notas alteradas, cobros indebidos, trámites condicionados.", retired: true },
   { value: "inappropriate_conduct", label: "Conducta inapropiada", hint: "Comportamientos de docentes, personal o estudiantes que no corresponden a su rol en la universidad." },
-  { value: "other", label: "Otro", hint: "Algo que afecta tu bienestar y no encaja arriba." },
+  { value: "other", label: "Otro", hint: "Algo que afecta tu bienestar, etc." },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number]["value"];

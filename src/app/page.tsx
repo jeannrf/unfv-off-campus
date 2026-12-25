@@ -11,7 +11,7 @@ const PROMISES = [
   { icon: EyeOff, title: "No es una publicación.", body: "Nada de lo que envías aparece en la web. No hay muro, ni comentarios, ni perfiles." },
   { icon: ShieldCheck, title: "Solo lo lee quien debe leerlo.", body: "Únicamente administradores autorizados uno por uno pueden abrir los reportes, y cada lectura queda registrada." },
   { icon: UserX, title: "Puedes no decir quién eres.", body: "No pedimos nombre ni teléfono, y no necesitas crear una cuenta. Dejar un correo de contacto es opcional." },
-  { icon: FileLock2, title: "Tus fotos quedan guardadas en privado.", body: "Les quitamos los datos ocultos, como la ubicación, y solo el equipo puede abrirlas, con enlaces que caducan en un minuto." },
+  { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Les quitamos los datos ocultos, como la ubicación, y solo el equipo puede abrirlas, con enlaces que caducan en un minuto." },
   { icon: KeyRound, title: "Un código solo para ti.", body: "Al enviar recibes un código privado para consultar el estado. No lo guardamos en texto: si lo pierdes, no podemos recuperarlo." },
 ];
 
@@ -108,7 +108,7 @@ export default function Home() {
             <ol className="mx-auto mt-12 grid max-w-md gap-12 text-center md:max-w-none md:grid-cols-3 md:gap-8">
               {[
                 { n: "1", t: "Cuenta lo que pasó", b: "Qué ocurrió, dónde y cuándo. No hace falta nombrar a nadie." },
-                { n: "2", t: "Suma lo que quieras", b: "Fotos o capturas que lo respalden, y un correo si quieres que te escriban. Todo es opcional." },
+                { n: "2", t: "Suma lo que quieras", b: "Fotos, capturas o audios que lo respalden, y un correo si quieres que te escriban. Todo es opcional." },
                 { n: "3", t: "Guarda tu código", b: "Te mostramos un código privado una sola vez. Con él consultas el estado de tu reporte cuando quieras." },
               ].map((s, i) => (
                 <li key={s.n} className="relative">

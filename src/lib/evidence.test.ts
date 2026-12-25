@@ -65,3 +65,21 @@ describe("cleanEvidence", () => {
     expect((await cleanEvidence(await picture(9000, 9000).png().toBuffer(), 4 * MB)).ok).toBe(false);
   }, 20000);
 });
+
+describe("audio", () => {
+  const frame = () => Buffer.concat([Buffer.from([0xff, 0xf3, 0x48, 0xc4]), Buffer.alloc(140, 7)]);
+
+  it("accepts the exact MP3 the form produces", async () => {
+    const input = Buffer.concat([frame(), frame(), frame()]);
+    expect(await cleanEvidence(input, 4 * MB)).toMatchObject({ ok: true, kind: "audio", mime: "audio/mpeg", ext: "mp3" });
+  });
+
+  it("rejects tags, appended data and other formats", async () => {
+    const good = Buffer.concat([frame(), frame()]);
+    const other = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(413)]);
+    const smuggled = Buffer.concat([good, Buffer.from("<script>").subarray(0, 8), Buffer.alloc(136)]);
+    for (const input of [Buffer.concat([Buffer.from("ID3\x04\0\0\0\0\0\0"), good]), Buffer.concat([good, Buffer.from("MZ")]), smuggled, other]) {
+      expect((await cleanEvidence(input, 4 * MB)).ok).toBe(false);
+    }
+  });
+});

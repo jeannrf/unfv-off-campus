@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Configuración" };
 
 const META: Record<string, { label: string; unit: string; help: string }> = {
   tracking_token_days: { label: "Vigencia del código de seguimiento", unit: "días", help: "Se aplica a los reportes nuevos." },
-  evidence_max_files: { label: "Imágenes por reporte", unit: "imágenes", help: "Máximo de evidencias que se pueden adjuntar." },
-  evidence_max_mb: { label: "Tamaño máximo por imagen", unit: "MB", help: "Las fotos más pesadas se reducen solas antes de enviarse. El servidor nunca acepta más de 4 MB (límite de la plataforma)." },
+  evidence_max_files: { label: "Archivos por reporte", unit: "archivos", help: "Máximo de imágenes y audios que se pueden adjuntar." },
+  evidence_max_mb: { label: "Tamaño máximo por archivo", unit: "MB", help: "Las fotos y los audios se reducen solos antes de enviarse. El servidor nunca acepta más de 4 MB (límite de la plataforma)." },
   evidence_upload_window_minutes: { label: "Plazo para adjuntar archivos", unit: "minutos", help: "Tiempo tras el envío durante el que el código permite subir evidencias." },
   retention_closed_days: { label: "Conservación de reportes atendidos o cerrados", unit: "días", help: "Se cuenta desde la última actualización del reporte. Después se eliminan definitivamente con sus evidencias." },
 };

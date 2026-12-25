@@ -19,7 +19,7 @@ Testimonios, datos de contacto, evidencias, la identidad de quien reporta y la i
 | CSRF | Endpoints públicos exigen `Origin` del mismo host; las Server Actions de Next.js verifican origen. |
 | XSS | React escapa todo el texto; no se usa `dangerouslySetInnerHTML`; CSP con nonce y `strict-dynamic`, `object-src 'none'`, `frame-ancestors 'none'`. |
 | Inyección SQL | Solo consultas parametrizadas (cliente de Supabase / RPC); filtros validados contra listas permitidas; funciones con `search_path = ''`. |
-| Archivos maliciosos | Solo imágenes, detectadas por bytes. El servidor crea un JPEG nuevo a partir de los píxeles y descarta el original, con lo que desaparecen código oculto, datos añadidos y metadatos (GPS, dispositivo). Límite de píxeles, nombres aleatorios y bucket privado. |
+| Archivos maliciosos | Solo imágenes y audios, detectados por bytes. El servidor crea un JPEG nuevo a partir de los píxeles y descarta el original, con lo que desaparecen código oculto, datos añadidos y metadatos (GPS, dispositivo). Los audios deben ser tramas MP3 de un único formato de principio a fin, sin espacio para metadatos ni datos añadidos; no se decodifican en el servidor. Límite de píxeles, nombres aleatorios y bucket privado. |
 | Filtración por logs | Los handlers solo registran códigos de error, nunca cuerpos. Sin analítica de terceros. |
 | Secretos en el repositorio o el bundle | Solo `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY` llegan al navegador. `server-only` impide importar módulos de servidor en el cliente. `.env*` ignorado. |
 | Rastreo de quien reporta | No se guarda IP; `Referrer-Policy: no-referrer`; sin cookies en el portal público; páginas privadas con `noindex` y `no-store`. |
