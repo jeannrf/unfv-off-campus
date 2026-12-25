@@ -11,7 +11,7 @@ const META: Record<string, { label: string; unit: string; help: string }> = {
   evidence_max_files: { label: "Archivos por reporte", unit: "archivos", help: "Máximo de evidencias que se pueden adjuntar." },
   evidence_max_mb: { label: "Tamaño máximo por archivo", unit: "MB", help: "El servidor nunca acepta más de 4 MB por archivo (límite de la plataforma)." },
   evidence_upload_window_minutes: { label: "Plazo para adjuntar archivos", unit: "minutos", help: "Tiempo tras el envío durante el que el código permite subir evidencias." },
-  retention_closed_days: { label: "Conservación de reportes cerrados", unit: "días", help: "Después de este plazo se eliminan definitivamente con sus evidencias." },
+  retention_closed_days: { label: "Conservación de reportes atendidos o cerrados", unit: "días", help: "Se cuenta desde el último cambio de estado. Después se eliminan definitivamente con sus evidencias." },
 };
 
 export default async function SettingsPage() {

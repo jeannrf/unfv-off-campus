@@ -301,6 +301,46 @@ describe("evidence", () => {
   });
 });
 
+describe("retention", () => {
+  const purge = () => run<{ storage_path: string }>({ kind: "service" }, "select storage_path from public.purge_expired_reports()");
+
+  /** Sets status and age directly; the touch trigger would reset updated_at. */
+  async function aged(token: string, status: string, days: number) {
+    const id = await submitReport({ token });
+    await root("alter table public.reports disable trigger reports_touch");
+    try {
+      await root("update public.reports set status = $2::public.report_status, updated_at = now() - make_interval(days => $3) where id = $1", [id, status, days]);
+    } finally {
+      await root("alter table public.reports enable trigger reports_touch");
+    }
+    return id;
+  }
+
+  it("deletes expired resolved and closed reports with their files, and nothing else", async () => {
+    const resolved = await aged("tok-ret-resolved", "RESOLVED", 731);
+    const closed = await aged("tok-ret-closed", "CLOSED", 731);
+    const recent = await aged("tok-ret-recent", "RESOLVED", 729);
+    const received = await aged("tok-ret-received", "RECEIVED", 2000);
+    const open = await aged("tok-ret-open", "UNDER_REVIEW", 2000);
+    await root(
+      `insert into public.evidence (report_id, storage_path, original_filename, mime_type, file_size, sha256)
+       values ($1, 'q/ret-old.png', 'a.png', 'image/png', 10, $3), ($2, 'q/ret-new.png', 'b.png', 'image/png', 10, $3)`,
+      [resolved, recent, "d".repeat(64)],
+    );
+
+    expect((await purge()).map((r) => r.storage_path)).toEqual(["q/ret-old.png"]);
+    const left = await root<{ id: string }>("select id from public.reports where id = any($1::uuid[])", [[resolved, closed, recent, received, open]]);
+    expect(left.map((r) => r.id).sort()).toEqual([recent, received, open].sort());
+    expect(await root("select 1 from public.report_history where report_id = $1", [resolved])).toHaveLength(0);
+  });
+
+  it("can only be run by the server", async () => {
+    for (const actor of [{ kind: "anon" as const }, { kind: "user" as const, id: superAdmin }]) {
+      await expect(run(actor, "select public.purge_expired_reports()")).rejects.toThrow(deny);
+    }
+  });
+});
+
 describe("rate limiter", () => {
   it("allows up to the limit within a window", async () => {
     const results: boolean[] = [];

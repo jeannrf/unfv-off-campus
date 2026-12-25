@@ -61,6 +61,15 @@ export function serverConfig(): ServerConfig {
   };
 }
 
+/**
+ * Evidence uploads are offered only when they are switched on AND a malware
+ * scanner exists: without one, files would stay quarantined and nobody on the
+ * team could open them. Off by default.
+ */
+export function evidenceUploadsEnabled(): boolean {
+  return process.env.EVIDENCE_UPLOADS_ENABLED?.trim() === "true" && !!process.env.CLAMAV_HOST?.trim();
+}
+
 /** Public values only; safe in the browser bundle. */
 export function publicSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

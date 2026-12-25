@@ -27,6 +27,8 @@ Cuerpo JSON (≤ 64 KB), validado con `reportSchema` (`src/lib/validation.ts`):
 `201 { reference, trackingCode }`: el código se devuelve **solo esta vez**. Errores: `403` origen, `413` tamaño, `422` validación (`fields`), `429` límite (5/hora), `503` sin configurar o servicio caído.
 
 ### `POST /api/evidence`
+Desactivado por defecto: responde `503` (`code: uploads_disabled`) salvo que `EVIDENCE_UPLOADS_ENABLED=true` y `CLAMAV_HOST` estén configurados.
+
 `multipart/form-data` con `code` (código privado) y `file` (un archivo). Valida bytes reales, extensión, tamaño (≤ 4 MB) y PDF sin JavaScript ni acciones automáticas; guarda con nombre aleatorio; analiza con ClamAV si está configurado. `201 { ok, name }`. Errores: `404` código inválido, `413`, `422` (formato, límite de archivos, ventana cerrada, archivo infectado), `429` (30/hora).
 
 ### `POST /api/tracking`
@@ -44,4 +46,4 @@ Retorno del inicio de sesión con Google. Intercambia el código PKCE por la ses
 
 ## Tareas programadas
 
-`GET /api/cron/scan` (analiza evidencias en cuarentena) y `GET /api/cron/retention` (borra reportes cerrados vencidos y sus archivos). Requieren `Authorization: Bearer $CRON_SECRET`.
+`GET /api/cron/scan` (analiza evidencias en cuarentena) y `GET /api/cron/retention` (borra reportes atendidos o cerrados vencidos y sus archivos; `500` si algún archivo no se pudo borrar). Requieren `Authorization: Bearer $CRON_SECRET`. `vercel.json` las programa: análisis cada hora y retención a diario.

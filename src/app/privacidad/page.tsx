@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReadPage } from "@/components/site/read-page";
+import { evidenceUploadsEnabled } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Política de privacidad" };
 
 export default function PrivacidadPage() {
+  const evidence = evidenceUploadsEnabled();
   return (
     <ReadPage
       title="Política de privacidad"
       intro={<p>Qué datos guarda OFF CAMPUS, quién puede verlos y cuánto tiempo se conservan. Sin letra pequeña.</p>}
-      updated="10 de diciembre de 2026"
+      updated="24 de diciembre de 2026"
     >
       <h2>Lo esencial</h2>
       <ul>
         <li>Los reportes <strong>nunca se publican</strong>. No hay muro, listados públicos ni comentarios.</li>
         <li>Solo los <strong>administradores autorizados</strong> uno por uno pueden leerlos, y cada lectura queda registrada.</li>
         <li>No pedimos nombre, teléfono ni cuenta. El <strong>correo de contacto es opcional</strong>: sin él, tu reporte es anónimo.</li>
-        <li>Tus <strong>evidencias</strong> se guardan en almacenamiento privado y solo se abren con enlaces que caducan en 60 segundos.</li>
+        {evidence && <li>Tus <strong>evidencias</strong> se guardan en almacenamiento privado y solo se abren con enlaces que caducan en 60 segundos.</li>}
         <li>Tu <strong>código de seguimiento</strong> no se guarda en texto: solo una huella cifrada. Si lo pierdes, no podemos recuperarlo.</li>
       </ul>
 
@@ -26,7 +28,11 @@ export default function PrivacidadPage() {
       <h3>Solo si dejas un correo de contacto</h3>
       <p>El correo que decidas dejar. Se cifra antes de guardarse, se almacena separado del testimonio y únicamente lo puede ver el personal institucional autorizado y el superadministrador. El equipo estudiantil no puede verlo.</p>
       <h3>Evidencias</h3>
-      <p>Las imágenes (JPG, PNG, WEBP) y PDF que adjuntes. Se revisa su contenido real, se guardan con un nombre aleatorio y permanecen en cuarentena hasta pasar un análisis de seguridad.</p>
+      {evidence ? (
+        <p>Las imágenes (JPG, PNG, WEBP) y PDF que adjuntes. Se revisa su contenido real, se guardan con un nombre aleatorio y permanecen en cuarentena hasta pasar un análisis de seguridad.</p>
+      ) : (
+        <p>Por ahora el formulario no recibe archivos. Si adjuntaste alguno antes, sigue en almacenamiento privado y se elimina junto con tu reporte.</p>
+      )}
 
       <h2>Lo que no hacemos</h2>
       <ul>
@@ -43,7 +49,7 @@ export default function PrivacidadPage() {
       <p>Hay tres roles: equipo estudiantil, personal institucional y superadministrador. Cada acceso a un testimonio, a un contacto o a una evidencia queda registrado en un historial de cambios que nadie puede borrar desde la plataforma. Los permisos se verifican en el servidor y en la base de datos, no solo en la pantalla.</p>
 
       <h2>Cuánto tiempo se conservan</h2>
-      <p>Los reportes cerrados se eliminan de forma definitiva, junto con sus evidencias, después del plazo de conservación configurado (por defecto, 730 días desde su cierre). Los códigos de seguimiento caducan después del plazo configurado (por defecto, 365 días).</p>
+      <p>Los reportes atendidos o cerrados se eliminan de forma definitiva, junto con sus evidencias, después del plazo de conservación configurado (por defecto, 730 días desde su último cambio de estado). Los códigos de seguimiento caducan después del plazo configurado (por defecto, 365 días).</p>
 
       <h2>Tus derechos</h2>
       <p>En Perú, la Ley N.º 29733, Ley de Protección de Datos Personales, reconoce tus derechos de acceso, rectificación, cancelación y oposición. Si dejaste un correo de contacto, puedes pedir su eliminación por ese mismo medio cuando el equipo se comunique contigo. En un reporte sin correo no guardamos datos que permitan identificarte.</p>

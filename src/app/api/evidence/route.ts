@@ -1,4 +1,4 @@
-import { ConfigError, serverConfig } from "@/lib/env";
+import { ConfigError, evidenceUploadsEnabled, serverConfig } from "@/lib/env";
 import { evidencePath, inspectEvidence } from "@/lib/evidence";
 import { isSameOrigin, jsonError, jsonOk } from "@/lib/http";
 import { allow, limiterKey } from "@/lib/rate-limit";
@@ -17,6 +17,9 @@ export const maxDuration = 60;
  */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return jsonError(403, "Origen no permitido.");
+  if (!evidenceUploadsEnabled()) {
+    return jsonError(503, "Por ahora no recibimos archivos.", { code: "uploads_disabled" });
+  }
   let cfg;
   try {
     cfg = serverConfig();

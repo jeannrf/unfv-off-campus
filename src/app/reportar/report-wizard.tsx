@@ -15,7 +15,6 @@ import { OPEN_CATEGORIES, categoryLabel } from "@/lib/domain";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { MIN_INCIDENT_DATE, fieldErrors, incidentDateSchema, limaToday, reportSchema } from "@/lib/validation";
 
-const STEPS = ["Situación", "Descripción", "Evidencias", "Confirmación"] as const;
 const MAX_FILES = 5;
 const MAX_MB = 4;
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf";
@@ -68,15 +67,20 @@ function toPayload(f: Form) {
   };
 }
 
-// Which fields each step is responsible for, to validate step by step.
-const STEP_FIELDS: string[][] = [
-  ["category", "categoryDetail"],
-  ["description", "location", "incidentDate"],
-  [],
-  ["submissionType", "contact", "contact.value", "acceptPrivacy", "truthful"],
+type StepId = "category" | "story" | "evidence" | "review";
+type Step = { id: StepId; label: string; title: string; fields: string[] };
+
+// Each step owns some fields, to validate step by step.
+const ALL_STEPS: Step[] = [
+  { id: "category", label: "Situación", title: "¿Qué tipo de situación fue?", fields: ["category", "categoryDetail"] },
+  { id: "story", label: "Descripción", title: "Cuéntanos qué pasó", fields: ["description", "location", "incidentDate"] },
+  { id: "evidence", label: "Evidencias", title: "¿Tienes evidencias?", fields: [] },
+  { id: "review", label: "Confirmación", title: "Revisa y envía", fields: ["submissionType", "contact", "contact.value", "acceptPrivacy", "truthful"] },
 ];
 
-export function ReportWizard() {
+/** `evidence`: whether files are accepted now (decided on the server). */
+export function ReportWizard({ evidence }: { evidence: boolean }) {
+  const steps = ALL_STEPS.filter((s) => evidence || s.id !== "evidence");
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Form>(EMPTY);
   const [files, setFiles] = useState<File[]>([]);
@@ -179,15 +183,15 @@ export function ReportWizard() {
     // Validate the whole form but only surface errors owned by this step.
     const parsed = reportSchema.safeParse({ ...toPayload(form), acceptPrivacy: true, truthful: true });
     const all = parsed.success ? {} : fieldErrors(parsed.error);
-    const mine = Object.fromEntries(Object.entries(all).filter(([k]) => STEP_FIELDS[index].includes(k)));
-    if (index === 1 && dateTextToIso(form.incidentDate) === null) mine.incidentDate = "Fecha incompleta.";
+    const mine = Object.fromEntries(Object.entries(all).filter(([k]) => steps[index].fields.includes(k)));
+    if (steps[index].id === "story" && dateTextToIso(form.incidentDate) === null) mine.incidentDate = "Fecha incompleta.";
     setErrors(mine);
     return Object.keys(mine).length === 0;
   }
 
   function next() {
     if (!validateStep(step)) return revealError();
-    const target = fromReview ? STEPS.length - 1 : step + 1;
+    const target = fromReview ? steps.length - 1 : step + 1;
     for (let i = step + 1; i <= target; i++) window.history.pushState({ reportStep: i }, "");
     maxStep.current = Math.max(maxStep.current, target);
     setFromReview(false);
@@ -243,7 +247,7 @@ export function ReportWizard() {
   function showErrors(errs: Record<string, string>) {
     setErrors(errs);
     showError.current = true;
-    const firstStep = STEP_FIELDS.findIndex((fields) => fields.some((f) => errs[f]));
+    const firstStep = steps.findIndex(({ fields }) => fields.some((f) => errs[f]));
     if (firstStep >= 0 && firstStep < step) goBackTo(firstStep, "edit");
     else revealError();
   }
@@ -285,21 +289,18 @@ export function ReportWizard() {
     return <Receipt onSaved={() => setCodeSaved(true)} result={result} uploads={uploads} onRetry={(failed) => uploadAll(result.trackingCode, failed)} headingRef={headingRef} />;
   }
 
+  const current = steps[step].id;
+  const editStep = (id: StepId) => goBackTo(steps.findIndex((s) => s.id === id), "edit");
   const err = (k: string) => errors[k];
   const describedBy = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="note paper note-long anim-unfold note-on-paper px-5 pt-8 pb-8 sm:px-10 sm:pt-10 sm:pb-10">
-      <Stepper step={step} />
+      <Stepper steps={steps} step={step} />
 
       <div className="mt-6 sm:mt-10">
         <h1 ref={headingRef} tabIndex={-1} className="text-[2rem] leading-[1.05] font-extrabold text-ink outline-none sm:text-[2.5rem]">
-          {[
-            "¿Qué tipo de situación fue?",
-            "Cuéntanos qué pasó",
-            "¿Tienes evidencias?",
-            "Revisa y envía",
-          ][step]}
+          {steps[step].title}
         </h1>
       </div>
 
@@ -309,11 +310,11 @@ export function ReportWizard() {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (step < STEPS.length - 1) next();
+          if (step < steps.length - 1) next();
           else submit();
         }}
       >
-        {step === 0 && (
+        {current === "category" && (
           <fieldset>
             <legend className="sr-only">Tipo de situación</legend>
             <FieldError message={err("category")} className="mt-0 mb-4" />
@@ -361,7 +362,7 @@ export function ReportWizard() {
           </fieldset>
         )}
 
-        {step === 1 && (
+        {current === "story" && (
           <div className="space-y-6">
             <div>
               <Label htmlFor={`${uid}-desc`}>¿Qué sucedió?</Label>
@@ -411,7 +412,7 @@ export function ReportWizard() {
           </div>
         )}
 
-        {step === 2 && (
+        {current === "evidence" && (
           <div>
             <p className="max-w-prose text-[1rem] leading-relaxed text-ink-soft">
               Fotos, capturas o documentos que respalden lo ocurrido. Son opcionales. Se guardan en privado.
@@ -444,13 +445,13 @@ export function ReportWizard() {
           </div>
         )}
 
-        {step === 3 && (
+        {current === "review" && (
           <div className="space-y-6">
             <dl className="divide-y-2 divide-dashed divide-crease rounded-2xl border-2 border-crease bg-paper">
-              <Summary label="Situación" value={form.category === "other" && form.categoryDetail.trim() ? `Otro · ${form.categoryDetail.trim()}` : categoryLabel(form.category)} onEdit={() => goBackTo(0, "edit")} />
-              <Summary label="Qué sucedió" value={form.description} onEdit={() => goBackTo(1, "edit")} long />
-              <Summary label="Dónde y cuándo" value={[form.location, toPayload(form).incidentDate && new Date(`${toPayload(form).incidentDate}T12:00:00`).toLocaleDateString("es-PE", { dateStyle: "long" })].filter(Boolean).join(" · ") || "Sin indicar"} onEdit={() => goBackTo(1, "edit")} />
-              <Summary label="Evidencias" value={files.length ? `${files.length} archivo${files.length > 1 ? "s" : ""}` : "Ninguna"} onEdit={() => goBackTo(2, "edit")} />
+              <Summary label="Situación" value={form.category === "other" && form.categoryDetail.trim() ? `Otro · ${form.categoryDetail.trim()}` : categoryLabel(form.category)} onEdit={() => editStep("category")} />
+              <Summary label="Qué sucedió" value={form.description} onEdit={() => editStep("story")} long />
+              <Summary label="Dónde y cuándo" value={[form.location, toPayload(form).incidentDate && new Date(`${toPayload(form).incidentDate}T12:00:00`).toLocaleDateString("es-PE", { dateStyle: "long" })].filter(Boolean).join(" · ") || "Sin indicar"} onEdit={() => editStep("story")} />
+              {evidence && <Summary label="Evidencias" value={files.length ? `${files.length} archivo${files.length > 1 ? "s" : ""}` : "Ninguna"} onEdit={() => editStep("evidence")} />}
             </dl>
 
             <div>
@@ -500,7 +501,7 @@ export function ReportWizard() {
         <div
           className={cn(
             "z-10 -mx-5 mt-8 flex items-center gap-2 border-t-2 border-dashed border-crease px-5 py-3 sm:static sm:mx-0 sm:mt-9 sm:justify-between sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0",
-            step < STEPS.length - 1 && "sticky bottom-0 -mb-8 rounded-b-[6px] bg-paper sm:mb-0",
+            step < steps.length - 1 && "sticky bottom-0 -mb-8 rounded-b-[6px] bg-paper sm:mb-0",
           )}
         >
           {fromReview ? null : step > 0 ? (
@@ -510,7 +511,7 @@ export function ReportWizard() {
           ) : (
             <ButtonLink href="/" variant="ghost" className="h-13 px-3 sm:h-11 sm:px-5">Cancelar</ButtonLink>
           )}
-          {step < STEPS.length - 1 ? (
+          {step < steps.length - 1 ? (
             <Button type="submit" size="lg" className="flex-1 px-4 sm:ml-auto sm:flex-none sm:px-7">
               {fromReview ? "Guardar y volver a revisar" : "Continuar"} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
@@ -542,10 +543,10 @@ function dateError(text: string): string | undefined {
   return parsed.success ? undefined : parsed.error.issues[0]?.message;
 }
 
-function Stepper({ step }: { step: number }) {
+function Stepper({ steps, step }: { steps: Step[]; step: number }) {
   return (
     <ol className="flex items-center gap-1.5 sm:gap-2" aria-label="Progreso del reporte">
-      {STEPS.map((label, i) => {
+      {steps.map(({ label }, i) => {
         const state = i < step ? "done" : i === step ? "current" : "todo";
         return (
           <li key={label} className="flex flex-1 items-center gap-1.5 sm:gap-2" aria-current={state === "current" ? "step" : undefined}>
@@ -564,7 +565,7 @@ function Stepper({ step }: { step: number }) {
               </span>
             </span>
             <span className={cn("hidden text-sm font-medium lg:inline", state === "current" ? "text-ink" : "text-ink-faint")}>{label}</span>
-            {i < STEPS.length - 1 && <span className={cn("dash-line flex-1", i < step ? "text-ink/70" : "text-ink/20")} aria-hidden="true" />}
+            {i < steps.length - 1 && <span className={cn("dash-line flex-1", i < step ? "text-ink/70" : "text-ink/20")} aria-hidden="true" />}
           </li>
         );
       })}

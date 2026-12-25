@@ -10,6 +10,7 @@ PostgreSQL en Supabase. Migraciones versionadas en `supabase/migrations/`:
 | `…0004_storage.sql` | Bucket privado `evidence` (4 MB, JPG/PNG/WEBP/PDF) |
 | `…0005_google_sign_in.sql` | El panel exige sesión iniciada con Google (`amr` = `oauth`) en lugar de MFA TOTP |
 | `…0006_four_statuses.sql` | Cuatro estados (Recibido, En revisión, Atendido, Cerrado); se eliminan «Pendiente de información», «Derivado» y `admin_refer` |
+| `…0007_retention_resolved.sql` | La retención borra también los reportes atendidos, no solo los cerrados |
 
 No se guardan binarios en Postgres. El esquema `app` no se expone por la API de datos.
 
@@ -48,7 +49,7 @@ rate_limits, app_settings: independientes
 
 **rate_limits**: `bucket` · `key_hash` · `window_start` · `hits`. Se limpia sola (> 2 días).
 
-**app_settings**: `tracking_token_days` (365), `evidence_max_files` (5), `evidence_max_mb` (4), `evidence_upload_window_minutes` (60), `retention_closed_days` (730).
+**app_settings**: `tracking_token_days` (365), `evidence_max_files` (5), `evidence_max_mb` (4), `evidence_upload_window_minutes` (60), `retention_closed_days` (730; se cuenta desde el último cambio de estado de un reporte atendido o cerrado).
 
 ## Integridad
 

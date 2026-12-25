@@ -37,7 +37,7 @@ CSP con nonce por solicitud, `X-Content-Type-Options: nosniff`, `X-Frame-Options
 
 ## Pendiente / requiere intervención humana
 
-- Configurar ClamAV (o un servicio equivalente); sin él, las evidencias no se pueden descargar.
+- Configurar ClamAV (o un servicio equivalente) por un canal privado. Hasta entonces la carga de evidencias está desactivada (`EVIDENCE_UPLOADS_ENABLED`).
 - Configurar el proveedor Google en Supabase y pedir a cada administrador que active la verificación en dos pasos de su cuenta de Google.
 - Activar backups / PITR en Supabase según el plan.
 - Prueba de penetración externa antes de uso real.

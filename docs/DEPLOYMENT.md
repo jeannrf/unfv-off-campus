@@ -29,14 +29,16 @@ Guarda `CONTACT_ENCRYPTION_KEY` y `TRACKING_TOKEN_PEPPER` también en un gestor 
 
 1. Importa el repositorio en Vercel (framework Next.js, Node 24+).
 2. Carga las variables en *Settings → Environment Variables* (Production y Preview; usa un proyecto de Supabase distinto para Preview).
-3. Tareas programadas con Vercel Schedules o cualquier cron externo, con `Authorization: Bearer $CRON_SECRET`:
-   - `GET /api/cron/scan`: cada 10 minutos.
-   - `GET /api/cron/retention`: diario.
+3. Tareas programadas: `vercel.json` las declara con Vercel Schedules y se activan al desplegar en producción. Define `CRON_SECRET` antes de desplegar; Vercel lo envía como `Authorization: Bearer …`. Si ya usabas un cron externo, desactívalo.
+   - `retention` (`GET /api/cron/retention`): diario, 08:00 UTC (3:00 en Lima).
+   - `evidence-scan` (`GET /api/cron/scan`): cada hora; reintenta los análisis pendientes.
 4. Recomendado: en Vercel Firewall, agrega límites de tasa para `/api/*` además del limitador propio.
 
 ## 4. ClamAV
 
-Necesitas un `clamd` accesible por TCP (por ejemplo, un contenedor `clamav/clamav` en un servicio que lo permita) y configurar `CLAMAV_HOST` y `CLAMAV_PORT`. Sin él, las evidencias quedan en cuarentena y no se pueden descargar.
+Necesitas un `clamd` accesible por TCP (por ejemplo, un contenedor `clamav/clamav` en un servicio que lo permita) y configurar `CLAMAV_HOST` y `CLAMAV_PORT`. `clamd` no tiene autenticación ni cifrado: no lo expongas a internet; usa una red privada o un túnel.
+
+La carga de evidencias está desactivada por defecto. Cuando el análisis funcione, define `EVIDENCE_UPLOADS_ENABLED=true` y vuelve a desplegar: el formulario recupera el paso «Evidencias». Sin `CLAMAV_HOST` esa variable no tiene efecto.
 
 ## 5. Primer administrador
 

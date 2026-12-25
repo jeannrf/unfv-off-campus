@@ -1,21 +1,26 @@
 import Link from "next/link";
-import { ArrowRight, EyeOff, FileLock2, KeyRound, ShieldCheck, UserX } from "lucide-react";
+import { ArrowRight, EyeOff, FileLock2, KeyRound, Mail, ShieldCheck, UserX } from "lucide-react";
 import { Scribble } from "@/components/brand/scribble";
 import { Spark, SparkCluster } from "@/components/brand/sparks";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { ButtonLink } from "@/components/ui/button";
 import { OPEN_CATEGORIES } from "@/lib/domain";
+import { evidenceUploadsEnabled } from "@/lib/env";
 
-const PROMISES = [
+const EVIDENCE_PROMISE = { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Los archivos se analizan, se guardan con nombres aleatorios y solo se abren con enlaces que caducan en un minuto." };
+// Shown instead while files are not accepted; the layout needs five promises.
+const CONTACT_PROMISE = { icon: Mail, title: "Tu correo va aparte.", body: "Si decides dejarlo, se guarda cifrado y separado de tu relato. El equipo estudiantil no puede verlo." };
+
+const promises = (evidence: boolean) => [
   { icon: EyeOff, title: "No es una publicación.", body: "Nada de lo que envías aparece en la web. No hay muro, ni comentarios, ni perfiles." },
   { icon: ShieldCheck, title: "Solo lo lee quien debe leerlo.", body: "Únicamente administradores autorizados uno por uno pueden abrir los reportes, y cada lectura queda registrada." },
   { icon: UserX, title: "Puedes no decir quién eres.", body: "No pedimos nombre ni teléfono, y no necesitas crear una cuenta. Dejar un correo de contacto es opcional." },
-  { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Los archivos se analizan, se guardan con nombres aleatorios y solo se abren con enlaces que caducan en un minuto." },
+  evidence ? EVIDENCE_PROMISE : CONTACT_PROMISE,
   { icon: KeyRound, title: "Un código solo para ti.", body: "Al enviar recibes un código privado para consultar el estado. No lo guardamos en texto: si lo pierdes, no podemos recuperarlo." },
 ];
 
-function PromiseItem({ icon: Icon, title, body, className = "" }: (typeof PROMISES)[number] & { className?: string }) {
+function PromiseItem({ icon: Icon, title, body, className = "" }: ReturnType<typeof promises>[number] & { className?: string }) {
   return (
     <li className={`flex flex-wrap items-start gap-5 ${className}`}>
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ember/10 text-ember">
@@ -30,6 +35,8 @@ function PromiseItem({ icon: Icon, title, body, className = "" }: (typeof PROMIS
 }
 
 export default function Home() {
+  const evidence = evidenceUploadsEnabled();
+  const PROMISES = promises(evidence);
   return (
     <>
       <div className="field relative overflow-hidden">
@@ -108,7 +115,9 @@ export default function Home() {
             <ol className="mx-auto mt-12 grid max-w-md gap-12 text-center md:max-w-none md:grid-cols-3 md:gap-8">
               {[
                 { n: "1", t: "Cuenta lo que pasó", b: "Qué ocurrió, dónde y cuándo. No hace falta nombrar a nadie." },
-                { n: "2", t: "Suma lo que quieras", b: "Fotos o PDF que lo respalden, y un correo si quieres que te escriban. Todo es opcional." },
+                evidence
+                  ? { n: "2", t: "Suma lo que quieras", b: "Fotos o PDF que lo respalden, y un correo si quieres que te escriban. Todo es opcional." }
+                  : { n: "2", t: "Revisa y envía", b: "Puedes dejar un correo si quieres que te escriban. Es opcional: sin él, tu reporte es anónimo." },
                 { n: "3", t: "Guarda tu código", b: "Te mostramos un código privado una sola vez. Con él consultas el estado de tu reporte cuando quieras." },
               ].map((s, i) => (
                 <li key={s.n} className="relative">
