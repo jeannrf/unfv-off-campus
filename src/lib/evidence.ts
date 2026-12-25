@@ -1,54 +1,61 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { fileTypeFromBuffer } from "file-type";
-import { EVIDENCE_EXT, EVIDENCE_MIME } from "./domain";
+import sharp from "sharp";
+import { EVIDENCE_MIME } from "./domain";
 
-export type EvidenceCheck =
-  | { ok: true; mime: (typeof EVIDENCE_MIME)[number]; ext: string; sha256: string; safeName: string }
+export type EvidenceResult =
+  | { ok: true; bytes: Buffer; mime: "image/jpeg"; ext: "jpg"; sha256: string }
   | { ok: false; reason: string };
 
+const MAX_INPUT_PIXELS = 64_000_000; // refuses decompression bombs
+const MAX_OUTPUT_PIXELS = 16_000_000;
+const UNREADABLE = "No pudimos leer esta imagen. Prueba con una captura de pantalla de ella.";
+
 /**
- * Validates a file by its real bytes (magic number), its extension, and its
- * size. The browser-declared type is ignored.
+ * Turns an uploaded picture into a brand-new JPEG made only of its pixels; the
+ * original bytes are never stored. That drops anything hidden in the file
+ * (malware, scripts, appended data) and its metadata (GPS position, phone
+ * model, date), so no antivirus is needed. The declared type and the extension
+ * are ignored: only the real bytes count.
  */
-export async function inspectEvidence(name: string, bytes: Buffer, maxBytes: number): Promise<EvidenceCheck> {
-  if (bytes.length === 0) return { ok: false, reason: "El archivo está vacío." };
-  if (bytes.length > maxBytes) return { ok: false, reason: `Supera el máximo de ${Math.round(maxBytes / 1048576)} MB.` };
+export async function cleanEvidence(input: Buffer, maxBytes: number): Promise<EvidenceResult> {
+  if (input.length === 0) return { ok: false, reason: "El archivo está vacío." };
+  if (input.length > maxBytes) return { ok: false, reason: `Supera el máximo de ${Math.round(maxBytes / 1048576)} MB.` };
 
-  const ext = name.toLowerCase().split(".").pop() ?? "";
-  const detected = await fileTypeFromBuffer(bytes);
+  const detected = await fileTypeFromBuffer(input);
   if (!detected || !(EVIDENCE_MIME as readonly string[]).includes(detected.mime)) {
-    return { ok: false, reason: "Formato no permitido. Usa JPG, PNG, WEBP o PDF." };
+    return { ok: false, reason: "Formato no permitido. Usa una imagen JPG, PNG o WEBP." };
   }
-  const mime = detected.mime as (typeof EVIDENCE_MIME)[number];
-  if (!EVIDENCE_EXT[mime].includes(ext)) {
-    return { ok: false, reason: "La extensión no coincide con el contenido del archivo." };
+
+  try {
+    const source = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error" });
+    const { width, height, orientation = 1 } = await source.metadata();
+    const uprightWidth = orientation >= 5 ? height : width; // 5 to 8 swap the sides
+    const scale = Math.min(1, Math.sqrt(MAX_OUTPUT_PIXELS / (width * height)));
+    // sharp writes no metadata unless asked to. autoOrient() applies the
+    // camera rotation first, because that hint is dropped as well.
+    const picture = source.autoOrient().flatten({ background: "#ffffff" });
+    // By area, not by side: long chat screenshots must stay readable.
+    if (scale < 1) picture.resize({ width: Math.max(1, Math.round(uprightWidth * scale)) });
+    for (const quality of [90, 80, 65, 45]) {
+      const bytes = await picture.clone().jpeg({ quality, chromaSubsampling: quality > 80 ? "4:4:4" : "4:2:0" }).toBuffer();
+      if (bytes.length > maxBytes) continue;
+      return {
+        ok: true,
+        bytes,
+        mime: "image/jpeg",
+        ext: "jpg",
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+      };
+    }
+    return { ok: false, reason: "La imagen es demasiado grande. Prueba con una captura de pantalla de ella." };
+  } catch {
+    return { ok: false, reason: UNREADABLE };
   }
-  if (mime === "application/pdf" && containsActivePdfContent(bytes)) {
-    return { ok: false, reason: "El PDF contiene scripts o acciones automáticas y no se puede aceptar." };
-  }
-  return {
-    ok: true,
-    mime,
-    ext: EVIDENCE_EXT[mime][0]!,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
-    safeName: sanitizeFilename(name),
-  };
 }
 
-/** Rejects PDFs with JavaScript, auto-actions or embedded files. */
-export function containsActivePdfContent(bytes: Buffer): boolean {
-  const text = bytes.toString("latin1");
-  return /\/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFile|RichMedia|XFA)\b/.test(text);
-}
-
-export function sanitizeFilename(name: string): string {
-  const base = name.split(/[\\/]/).pop() ?? "archivo";
-  const cleaned = base.normalize("NFKC").replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 120);
-  return cleaned || "archivo";
-}
-
-/** Random object key, never derived from user input. Quarantine is tracked by scan_status. */
+/** Random object key, never derived from user input. */
 export function evidencePath(reportId: string, ext: string): string {
   return `reports/${reportId}/${randomUUID()}.${ext}`;
 }

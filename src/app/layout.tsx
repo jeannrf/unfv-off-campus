@@ -3,9 +3,11 @@ import { headers } from "next/headers";
 import { Bricolage_Grotesque, Figtree, Kalam } from "next/font/google";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], variable: "--font-bricolage", axes: ["opsz", "wdth"] });
-const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree" });
-const kalam = Kalam({ subsets: ["latin", "latin-ext"], weight: ["400", "700"], variable: "--font-kalam" });
+// "latin" already covers Spanish (á, ñ, ¿, «»).
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz", "wdth"] });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+// Handwriting, on a few pages only: fetched where it is used, not preloaded everywhere.
+const kalam = Kalam({ subsets: ["latin"], weight: "400", variable: "--font-kalam", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "OFF CAMPUS — Lo que el campus no cuenta", template: "%s · OFF CAMPUS" },

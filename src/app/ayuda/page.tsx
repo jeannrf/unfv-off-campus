@@ -2,23 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReadPage } from "@/components/site/read-page";
 import { STATUSES } from "@/lib/domain";
-import { evidenceUploadsEnabled } from "@/lib/env";
 
 export const metadata: Metadata = { title: "¿Cómo funciona?" };
 
 export default function AyudaPage() {
-  const evidence = evidenceUploadsEnabled();
   return (
     <ReadPage title="¿Cómo funciona?" intro={<p>Todo lo que pasa con tu reporte, desde que lo envías hasta que se cierra.</p>}>
       <h2>Antes de empezar</h2>
-      <p>No necesitas cuenta. {evidence ? "Ten a mano, si quieres, las fotos o documentos que respalden lo ocurrido. El formulario tiene cuatro pasos" : "Por ahora no recibimos fotos ni documentos: cuenta lo ocurrido por escrito y conserva tus pruebas. El formulario tiene tres pasos"} y no guarda borradores: nada se envía hasta que confirmes al final.</p>
+      <p>No necesitas cuenta. Ten a mano, si quieres, las fotos o capturas que respalden lo ocurrido. El formulario tiene cuatro pasos y no guarda borradores: nada se envía hasta que confirmes al final.</p>
+
+      <h2>Fotos y capturas</h2>
+      <p>Puedes adjuntar hasta 5 imágenes. De cada una guardamos una copia nueva, sin datos ocultos como la ubicación o el modelo del celular, y descartamos el archivo que subiste. <strong>Conserva los originales</strong>: podrían hacerte falta si haces una denuncia formal. Si tienes un PDF, adjunta capturas de sus páginas.</p>
+      <p>Lo que se ve en la imagen no cambia. Si te preocupa que te identifiquen, tapa nombres, rostros o mensajes antes de subirla.</p>
 
       <h2>Con o sin correo de contacto</h2>
       <p>Al final puedes dejar un correo para que el personal institucional pueda escribirte. Es opcional, se guarda cifrado y separado de tu relato, y el equipo estudiantil no puede verlo.</p>
       <p>Si lo dejas vacío, tu reporte es <strong>anónimo</strong>: no guardamos ningún dato tuyo y sigues tu caso solo con el código privado.</p>
 
       <h2>Tu código privado</h2>
-      <p>Al enviar, te mostramos un código de 25 caracteres <strong>una sola vez</strong>. Cópialo o descárgalo. Con él consultas el estado en <Link href="/seguimiento">Consultar mi reporte</Link>. No lo guardamos en texto, así que no podemos recuperarlo si lo pierdes.{evidence && " También sirve para adjuntar archivos durante la primera hora después del envío."}</p>
+      <p>Al enviar, te mostramos un código de 25 caracteres <strong>una sola vez</strong>. Cópialo o descárgalo. Con él consultas el estado en <Link href="/seguimiento">Consultar mi reporte</Link>. No lo guardamos en texto, así que no podemos recuperarlo si lo pierdes.</p>
 
       <h2>Los estados de un reporte</h2>
       <ul>

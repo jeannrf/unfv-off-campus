@@ -1,51 +1,67 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { containsActivePdfContent, inspectEvidence, sanitizeFilename } from "./evidence";
+import { cleanEvidence } from "./evidence";
 
-const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4a80000000049454e44ae426082", "hex");
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF");
 const MB = 1024 * 1024;
+const picture = (width = 40, height = 20) => sharp({ create: { width, height, channels: 3, background: "#c4401a" } });
 
-describe("inspectEvidence", () => {
-  it("accepts a real PNG and a clean PDF", async () => {
-    expect((await inspectEvidence("foto.png", PNG, 4 * MB)).ok).toBe(true);
-    expect((await inspectEvidence("doc.pdf", PDF, 4 * MB)).ok).toBe(true);
+describe("cleanEvidence", () => {
+  it("accepts JPG, PNG and WEBP and always returns a new JPEG", async () => {
+    for (const bytes of [await picture().jpeg().toBuffer(), await picture().png().toBuffer(), await picture().webp().toBuffer()]) {
+      const r = await cleanEvidence(bytes, 4 * MB);
+      if (!r.ok) throw new Error(r.reason);
+      expect((await sharp(r.bytes).metadata()).format).toBe("jpeg");
+      expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
   });
 
-  it("rejects HTML or scripts disguised with an allowed extension", async () => {
-    const html = Buffer.from("<html><script>alert(1)</script></html>");
-    expect((await inspectEvidence("foto.png", html, 4 * MB)).ok).toBe(false);
-    expect((await inspectEvidence("doc.pdf", Buffer.from("#!/bin/sh\nrm -rf /"), 4 * MB)).ok).toBe(false);
+  it("removes location, camera and any other metadata", async () => {
+    const input = await picture().withExif({
+      IFD0: { Make: "TelefonoSecreto", Artist: "Nombre Sintetico" },
+      IFD3: { GPSLatitudeRef: "S", GPSLatitude: "12/1 3/1 0/1" },
+    }).jpeg().toBuffer();
+    expect(input.includes("TelefonoSecreto")).toBe(true);
+    const r = await cleanEvidence(input, 4 * MB);
+    if (!r.ok) throw new Error(r.reason);
+    const meta = await sharp(r.bytes).metadata();
+    expect([meta.exif, meta.xmp, meta.iptc]).toEqual([undefined, undefined, undefined]);
+    expect(r.bytes.includes("TelefonoSecreto")).toBe(false);
   });
 
-  it("rejects executables", async () => {
-    const exe = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(200)]);
-    expect((await inspectEvidence("archivo.pdf", exe, 4 * MB)).ok).toBe(false);
+  it("drops anything appended to the picture", async () => {
+    const input = Buffer.concat([await picture().jpeg().toBuffer(), Buffer.from("<script>alert(1)</script>MZ-payload")]);
+    const r = await cleanEvidence(input, 4 * MB);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.bytes.includes("payload")).toBe(false);
   });
 
-  it("rejects an extension that does not match the bytes", async () => {
-    expect((await inspectEvidence("foto.pdf", PNG, 4 * MB)).ok).toBe(false);
+  it("keeps the picture upright", async () => {
+    const r = await cleanEvidence(await picture(40, 20).withMetadata({ orientation: 6 }).jpeg().toBuffer(), 4 * MB);
+    if (!r.ok) throw new Error(r.reason);
+    expect(await sharp(r.bytes).metadata()).toMatchObject({ width: 20, height: 40 });
   });
 
-  it("rejects PDFs with JavaScript or auto-actions", async () => {
-    const evil = Buffer.from("%PDF-1.4\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF");
-    expect(containsActivePdfContent(evil)).toBe(true);
-    expect((await inspectEvidence("x.pdf", evil, 4 * MB)).ok).toBe(false);
+  it("shrinks by area, also when rotated, so long screenshots keep their shape", async () => {
+    for (const orientation of [1, 6]) {
+      const r = await cleanEvidence(await picture(2000, 12000).withMetadata({ orientation }).jpeg().toBuffer(), 4 * MB);
+      if (!r.ok) throw new Error(r.reason);
+      const { width, height } = await sharp(r.bytes).metadata();
+      expect(width * height).toBeLessThanOrEqual(16_100_000);
+      expect(orientation === 1 ? height / width : width / height).toBeCloseTo(6, 1);
+    }
   });
 
-  it("enforces the size limit and rejects empty files", async () => {
-    expect((await inspectEvidence("foto.png", PNG, 10)).ok).toBe(false);
-    expect((await inspectEvidence("foto.png", Buffer.alloc(0), 4 * MB)).ok).toBe(false);
+  it("rejects PDF, HTML, scripts and executables", async () => {
+    for (const bytes of ["%PDF-1.4\n%%EOF", "<html><script>alert(1)</script></html>", "#!/bin/sh\nrm -rf /", "<svg xmlns='http://www.w3.org/2000/svg'/>", `MZ${"\0".repeat(200)}`]) {
+      expect((await cleanEvidence(Buffer.from(bytes), 4 * MB)).ok).toBe(false);
+    }
   });
 
-  it("returns a sha256 of the content", async () => {
-    const r = await inspectEvidence("foto.png", PNG, 4 * MB);
-    expect(r.ok && r.sha256).toMatch(/^[0-9a-f]{64}$/);
-  });
-});
-
-describe("sanitizeFilename", () => {
-  it("drops paths and unsafe characters", () => {
-    expect(sanitizeFilename("../../etc/passwd")).toBe("passwd");
-    expect(sanitizeFilename("C:\\x\\captura <1>.png")).toBe("captura _1_.png");
-  });
+  it("rejects broken, oversized and empty files, and pictures with too many pixels", async () => {
+    const jpg = await picture().jpeg().toBuffer();
+    expect((await cleanEvidence(jpg.subarray(0, 120), 4 * MB)).ok).toBe(false);
+    expect((await cleanEvidence(jpg, 10)).ok).toBe(false);
+    expect((await cleanEvidence(Buffer.alloc(0), 4 * MB)).ok).toBe(false);
+    expect((await cleanEvidence(await picture(9000, 9000).png().toBuffer(), 4 * MB)).ok).toBe(false);
+  }, 20000);
 });

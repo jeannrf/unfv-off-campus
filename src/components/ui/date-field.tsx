@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { CalendarDays } from "lucide-react";
 import { Input } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
 import { caretAfterDigits, dateTextToIso, isoToDateText, maskDate } from "@/lib/date-text";
 
 type Props = Omit<React.ComponentProps<"input">, "value" | "onChange" | "type" | "min" | "max"> & {
@@ -19,7 +20,7 @@ type Props = Omit<React.ComponentProps<"input">, "value" | "onChange" | "type" |
  * month or year as the browser's own date field does), with a button that
  * still opens the system calendar.
  */
-export function DateField({ value, onValueChange, min, max, id, ...props }: Props) {
+export function DateField({ value, onValueChange, min, max, id, className, ...props }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const text = useRef<HTMLInputElement>(null);
 
@@ -46,7 +47,7 @@ export function DateField({ value, onValueChange, min, max, id, ...props }: Prop
         placeholder="dd/mm/aaaa"
         maxLength={10}
         value={value}
-        className="pr-14 tabular-nums"
+        className={cn("pr-14 tabular-nums", className)}
         onChange={(e) => {
           const el = e.currentTarget;
           const caret = el.selectionStart ?? el.value.length;

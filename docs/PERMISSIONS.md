@@ -11,7 +11,7 @@ Los roles viven en `admin_profiles` y se verifican **en la base de datos** en ca
 | Ver metadatos y descargar evidencias analizadas (auditado) | ✓ | ✓ | ✓ |
 | Ver datos de contacto (auditado) | ✗ | ✓ | ✓ |
 | Cambiar estado | Solo Recibido → En revisión | Todas las transiciones (atender, cerrar, reabrir) | Todas las transiciones |
-| Notas internas y de seguimiento | ✓ | ✓ | ✓ |
+| Observación interna y mensaje a quien reportó (al cambiar el estado) | ✓ | ✓ | ✓ |
 | Revocar código de seguimiento | ✗ | ✓ | ✓ |
 | Ver historial de gestión | ✓ | ✓ | ✓ |
 | Ver auditoría | ✗ | ✗ | ✓ |

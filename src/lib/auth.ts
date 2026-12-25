@@ -77,7 +77,7 @@ export function adminErrorMessage(error: { code?: string; message?: string } | n
   if (error.code === "42501") {
     if (error.message?.includes("own profile")) return "No puedes modificar tu propio perfil.";
     if (error.message?.includes("transition")) return "Ese cambio de estado no está permitido para tu rol.";
-    if (error.message?.includes("quarantined")) return "El archivo sigue en cuarentena.";
+    if (error.message?.includes("quarantined")) return "El archivo no está disponible.";
     return "No tienes permiso para esta acción.";
   }
   if (error.code === "P0002") return "No se encontró el registro.";

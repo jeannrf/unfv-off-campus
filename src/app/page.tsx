@@ -1,26 +1,21 @@
 import Link from "next/link";
-import { ArrowRight, EyeOff, FileLock2, KeyRound, Mail, ShieldCheck, UserX } from "lucide-react";
+import { ArrowRight, EyeOff, FileLock2, KeyRound, ShieldCheck, UserX } from "lucide-react";
 import { Scribble } from "@/components/brand/scribble";
 import { Spark, SparkCluster } from "@/components/brand/sparks";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { ButtonLink } from "@/components/ui/button";
 import { OPEN_CATEGORIES } from "@/lib/domain";
-import { evidenceUploadsEnabled } from "@/lib/env";
 
-const EVIDENCE_PROMISE = { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Los archivos se analizan, se guardan con nombres aleatorios y solo se abren con enlaces que caducan en un minuto." };
-// Shown instead while files are not accepted; the layout needs five promises.
-const CONTACT_PROMISE = { icon: Mail, title: "Tu correo va aparte.", body: "Si decides dejarlo, se guarda cifrado y separado de tu relato. El equipo estudiantil no puede verlo." };
-
-const promises = (evidence: boolean) => [
+const PROMISES = [
   { icon: EyeOff, title: "No es una publicación.", body: "Nada de lo que envías aparece en la web. No hay muro, ni comentarios, ni perfiles." },
   { icon: ShieldCheck, title: "Solo lo lee quien debe leerlo.", body: "Únicamente administradores autorizados uno por uno pueden abrir los reportes, y cada lectura queda registrada." },
   { icon: UserX, title: "Puedes no decir quién eres.", body: "No pedimos nombre ni teléfono, y no necesitas crear una cuenta. Dejar un correo de contacto es opcional." },
-  evidence ? EVIDENCE_PROMISE : CONTACT_PROMISE,
+  { icon: FileLock2, title: "Tus fotos quedan guardadas en privado.", body: "Les quitamos los datos ocultos, como la ubicación, y solo el equipo puede abrirlas, con enlaces que caducan en un minuto." },
   { icon: KeyRound, title: "Un código solo para ti.", body: "Al enviar recibes un código privado para consultar el estado. No lo guardamos en texto: si lo pierdes, no podemos recuperarlo." },
 ];
 
-function PromiseItem({ icon: Icon, title, body, className = "" }: ReturnType<typeof promises>[number] & { className?: string }) {
+function PromiseItem({ icon: Icon, title, body, className = "" }: (typeof PROMISES)[number] & { className?: string }) {
   return (
     <li className={`flex flex-wrap items-start gap-5 ${className}`}>
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ember/10 text-ember">
@@ -35,8 +30,6 @@ function PromiseItem({ icon: Icon, title, body, className = "" }: ReturnType<typ
 }
 
 export default function Home() {
-  const evidence = evidenceUploadsEnabled();
-  const PROMISES = promises(evidence);
   return (
     <>
       <div className="field relative overflow-hidden">
@@ -56,7 +49,7 @@ export default function Home() {
                   Un espacio confidencial para compartir experiencias, visibilizar situaciones y hacer que las voces de la comunidad villarrealina sean escuchadas.
                 </p>
                 <div className="relative z-10 mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <ButtonLink href="/reportar" size="lg" className="group">
+                  <ButtonLink href="/reportar" prefetch size="lg" className="group">
                     Compartir mi experiencia
                     <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                   </ButtonLink>
@@ -115,9 +108,7 @@ export default function Home() {
             <ol className="mx-auto mt-12 grid max-w-md gap-12 text-center md:max-w-none md:grid-cols-3 md:gap-8">
               {[
                 { n: "1", t: "Cuenta lo que pasó", b: "Qué ocurrió, dónde y cuándo. No hace falta nombrar a nadie." },
-                evidence
-                  ? { n: "2", t: "Suma lo que quieras", b: "Fotos o PDF que lo respalden, y un correo si quieres que te escriban. Todo es opcional." }
-                  : { n: "2", t: "Revisa y envía", b: "Puedes dejar un correo si quieres que te escriban. Es opcional: sin él, tu reporte es anónimo." },
+                { n: "2", t: "Suma lo que quieras", b: "Fotos o capturas que lo respalden, y un correo si quieres que te escriban. Todo es opcional." },
                 { n: "3", t: "Guarda tu código", b: "Te mostramos un código privado una sola vez. Con él consultas el estado de tu reporte cuando quieras." },
               ].map((s, i) => (
                 <li key={s.n} className="relative">
@@ -188,7 +179,7 @@ export default function Home() {
             </p>
           </div>
           <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:justify-center">
-            <ButtonLink href="/reportar" variant="light" size="lg">
+            <ButtonLink href="/reportar" prefetch variant="light" size="lg">
               Compartir mi experiencia <ArrowRight className="size-5" aria-hidden="true" />
             </ButtonLink>
             <ButtonLink href="/seguimiento" variant="outline-light" size="lg">

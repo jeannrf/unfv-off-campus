@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download, FileText, ImageIcon, Lock, Paperclip, ShieldCheck, Trash2,
+  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download, ImageIcon, Lock, Paperclip, ShieldCheck, Trash2,
 } from "lucide-react";
 import { Spark } from "@/components/brand/sparks";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -11,14 +11,13 @@ import { DateField } from "@/components/ui/date-field";
 import { Callout, FieldError, Hint, Input, Label, Textarea } from "@/components/ui/field";
 import { dateTextToIso } from "@/lib/date-text";
 import { cn } from "@/lib/cn";
-import { OPEN_CATEGORIES, categoryLabel } from "@/lib/domain";
+import { EVIDENCE_MIME, OPEN_CATEGORIES, categoryLabel } from "@/lib/domain";
+import { shrinkImage } from "@/lib/shrink-image";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { MIN_INCIDENT_DATE, fieldErrors, incidentDateSchema, limaToday, reportSchema } from "@/lib/validation";
 
 const MAX_FILES = 5;
-const MAX_MB = 4;
-const ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf";
-const ALLOWED_EXT = ["jpg", "jpeg", "png", "webp", "pdf"];
+const ACCEPT = EVIDENCE_MIME.join(","); // as MIME types, iPhones convert HEIC photos to JPG
 
 const LEAVE_REPORT = "Tu reporte no se ha enviado. Si sales ahora, lo escrito se pierde. ¿Salir de todos modos?";
 const LEAVE_CODE = "¿Ya guardaste tu código privado? No podrás verlo otra vez. ¿Salir de todos modos?";
@@ -45,7 +44,8 @@ const EMPTY: Form = {
   truthful: false,
 };
 
-type UploadState = { file: File; status: "queued" | "uploading" | "done" | "failed"; message?: string };
+type Attachment = { file: File; n: number };
+type UploadState = Attachment & { status: "queued" | "uploading" | "done" | "failed"; message?: string };
 type Result = { reference: string; trackingCode: string };
 
 function toPayload(f: Form) {
@@ -71,20 +71,19 @@ type StepId = "category" | "story" | "evidence" | "review";
 type Step = { id: StepId; label: string; title: string; fields: string[] };
 
 // Each step owns some fields, to validate step by step.
-const ALL_STEPS: Step[] = [
+const STEPS: Step[] = [
   { id: "category", label: "Situación", title: "¿Qué tipo de situación fue?", fields: ["category", "categoryDetail"] },
   { id: "story", label: "Descripción", title: "Cuéntanos qué pasó", fields: ["description", "location", "incidentDate"] },
   { id: "evidence", label: "Evidencias", title: "¿Tienes evidencias?", fields: [] },
   { id: "review", label: "Confirmación", title: "Revisa y envía", fields: ["submissionType", "contact", "contact.value", "acceptPrivacy", "truthful"] },
 ];
 
-/** `evidence`: whether files are accepted now (decided on the server). */
-export function ReportWizard({ evidence }: { evidence: boolean }) {
-  const steps = ALL_STEPS.filter((s) => evidence || s.id !== "evidence");
+export function ReportWizard() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Form>(EMPTY);
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string>();
+  const [preparing, setPreparing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string>();
@@ -151,6 +150,16 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
     if (serverError) serverErrorRef.current?.scrollIntoView({ block: "center" });
   }, [serverError]);
 
+  // Wakes the server while the person reviews, so sending does not wait for it
+  // to start. Carries no data.
+  const reviewing = STEPS[step].id === "review";
+  const hasFiles = files.length > 0;
+  useEffect(() => {
+    if (!reviewing) return;
+    fetch("/api/reports").catch(() => {});
+    if (hasFiles) fetch("/api/evidence").catch(() => {});
+  }, [reviewing, hasFiles]);
+
   /** Brings the first problem on screen; on a phone it is often above the fold. */
   function revealError() {
     showError.current = false;
@@ -183,52 +192,61 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
     // Validate the whole form but only surface errors owned by this step.
     const parsed = reportSchema.safeParse({ ...toPayload(form), acceptPrivacy: true, truthful: true });
     const all = parsed.success ? {} : fieldErrors(parsed.error);
-    const mine = Object.fromEntries(Object.entries(all).filter(([k]) => steps[index].fields.includes(k)));
-    if (steps[index].id === "story" && dateTextToIso(form.incidentDate) === null) mine.incidentDate = "Fecha incompleta.";
+    const mine = Object.fromEntries(Object.entries(all).filter(([k]) => STEPS[index].fields.includes(k)));
+    if (STEPS[index].id === "story" && dateTextToIso(form.incidentDate) === null) mine.incidentDate = "Fecha incompleta.";
     setErrors(mine);
     return Object.keys(mine).length === 0;
   }
 
   function next() {
     if (!validateStep(step)) return revealError();
-    const target = fromReview ? steps.length - 1 : step + 1;
+    const target = fromReview ? STEPS.length - 1 : step + 1;
     for (let i = step + 1; i <= target; i++) window.history.pushState({ reportStep: i }, "");
     maxStep.current = Math.max(maxStep.current, target);
     setFromReview(false);
     setStep(target);
   }
 
-  function addFiles(list: FileList | null) {
-    if (!list) return;
+  async function addFiles(incoming: File[]) {
+    if (!incoming.length) return;
     setFileError(undefined);
-    const incoming = Array.from(list);
+    setPreparing(true);
     const accepted: File[] = [];
     const rejected: string[] = [];
+    // One at a time: decoding several big photos at once can crash a phone tab.
     for (const f of incoming) {
-      const ext = f.name.toLowerCase().split(".").pop() ?? "";
-      if (!ALLOWED_EXT.includes(ext)) {
-        rejected.push(`«${f.name}» no es un formato permitido. Usa JPG, PNG, WEBP o PDF.`);
+      if (files.length + accepted.length >= MAX_FILES) {
+        rejected.push(`Puedes adjuntar hasta ${MAX_FILES} imágenes; las demás no se añadieron.`);
+        break;
+      }
+      if (f.type === "application/pdf") {
+        rejected.push(`«${f.name}» es un PDF. Adjunta capturas de sus páginas.`);
         continue;
       }
-      if (f.size > MAX_MB * 1024 * 1024) {
-        rejected.push(`«${f.name}» pesa más de ${MAX_MB} MB.`);
+      if (!(EVIDENCE_MIME as readonly string[]).includes(f.type)) {
+        rejected.push(`«${f.name}» no es un formato permitido. Usa JPG, PNG o WEBP.`);
         continue;
       }
-      accepted.push(f);
+      const ready = await shrinkImage(f);
+      if (ready) accepted.push(ready);
+      else rejected.push(`No pudimos reducir «${f.name}». Prueba con una captura de pantalla de ella.`);
     }
-    if (files.length + accepted.length > MAX_FILES) rejected.push(`Puedes adjuntar hasta ${MAX_FILES} archivos; los demás no se añadieron.`);
     if (rejected.length) setFileError(rejected.join("\n"));
     setFiles((cur) => [...cur, ...accepted].slice(0, MAX_FILES));
+    setPreparing(false);
   }
 
-  async function uploadAll(code: string, queue: File[]) {
-    const states: UploadState[] = queue.map((file) => ({ file, status: "queued" }));
-    setUploads(states);
-    for (let i = 0; i < queue.length; i++) {
+  async function uploadAll(code: string, queue: Attachment[]) {
+    setUploads(queue.map(({ file, n }) => ({ file, n, status: "queued" })));
+    let nextIndex = 0;
+    async function worker() {
+      while (nextIndex < queue.length) await uploadOne(nextIndex++);
+    }
+    async function uploadOne(i: number) {
       setUploads((u) => u.map((s, j) => (j === i ? { ...s, status: "uploading" } : s)));
       const body = new FormData();
       body.set("code", code);
-      body.set("file", queue[i]);
+      body.set("file", queue[i].file, `imagen-${queue[i].n}`); // the real name stays on the device
       let status: UploadState["status"] = "failed";
       let message: string | undefined;
       try {
@@ -241,13 +259,15 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
       }
       setUploads((u) => u.map((s, j) => (j === i ? { ...s, status, message } : s)));
     }
+    // Two at a time: one travels while the server cleans the other.
+    await Promise.all([worker(), worker()]);
   }
 
   /** Shows the errors, moving to the first step that owns one. */
   function showErrors(errs: Record<string, string>) {
     setErrors(errs);
     showError.current = true;
-    const firstStep = steps.findIndex(({ fields }) => fields.some((f) => errs[f]));
+    const firstStep = STEPS.findIndex(({ fields }) => fields.some((f) => errs[f]));
     if (firstStep >= 0 && firstStep < step) goBackTo(firstStep, "edit");
     else revealError();
   }
@@ -276,7 +296,7 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
       }
       const r = json as Result;
       setResult(r);
-      if (files.length) await uploadAll(r.trackingCode, files);
+      if (files.length) await uploadAll(r.trackingCode, files.map((file, i) => ({ file, n: i + 1 })));
     } catch {
       setServerError("No hay conexión. Tu reporte no se envió; revisa tu internet e inténtalo otra vez.");
     } finally {
@@ -289,18 +309,18 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
     return <Receipt onSaved={() => setCodeSaved(true)} result={result} uploads={uploads} onRetry={(failed) => uploadAll(result.trackingCode, failed)} headingRef={headingRef} />;
   }
 
-  const current = steps[step].id;
-  const editStep = (id: StepId) => goBackTo(steps.findIndex((s) => s.id === id), "edit");
+  const current = STEPS[step].id;
+  const editStep = (id: StepId) => goBackTo(STEPS.findIndex((s) => s.id === id), "edit");
   const err = (k: string) => errors[k];
   const describedBy = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="note paper note-long anim-unfold note-on-paper px-5 pt-8 pb-8 sm:px-10 sm:pt-10 sm:pb-10">
-      <Stepper steps={steps} step={step} />
+      <Stepper step={step} />
 
       <div className="mt-6 sm:mt-10">
         <h1 ref={headingRef} tabIndex={-1} className="text-[2rem] leading-[1.05] font-extrabold text-ink outline-none sm:text-[2.5rem]">
-          {steps[step].title}
+          {STEPS[step].title}
         </h1>
       </div>
 
@@ -310,7 +330,7 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (step < steps.length - 1) next();
+          if (step < STEPS.length - 1) next();
           else submit();
         }}
       >
@@ -415,23 +435,23 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
         {current === "evidence" && (
           <div>
             <p className="max-w-prose text-[1rem] leading-relaxed text-ink-soft">
-              Fotos, capturas o documentos que respalden lo ocurrido. Son opcionales. Se guardan en privado.
+              Fotos o capturas que respalden lo ocurrido. Son opcionales y se guardan en privado, sin datos ocultos como la ubicación.
             </p>
             <label
               htmlFor={`${uid}-files`}
               className="mt-5 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/25 bg-paper px-5 py-9 text-center transition-colors hover:border-ember hover:bg-[#fff6ee] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ink"
             >
               <Paperclip className="size-7 text-ember" aria-hidden="true" />
-              <span className="font-semibold">Elegir archivos</span>
-              <span className="text-sm text-ink-soft">JPG, PNG, WEBP o PDF · hasta {MAX_MB} MB cada uno · máximo {MAX_FILES}</span>
-              <input id={`${uid}-files`} type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+              <span className="font-semibold" aria-live="polite">{preparing ? "Preparando imágenes…" : "Elegir imágenes"}</span>
+              <span className="text-sm text-ink-soft">JPG, PNG o WEBP · máximo {MAX_FILES}</span>
+              <input id={`${uid}-files`} type="file" multiple accept={ACCEPT} disabled={preparing} className="sr-only" onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
             </label>
             <FieldError message={fileError} className="break-words whitespace-pre-line" />
             {files.length > 0 && (
               <ul className="mt-5 divide-y divide-crease rounded-2xl border-2 border-crease bg-paper">
                 {files.map((f, i) => (
                   <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-4 py-3">
-                    {f.type === "application/pdf" ? <FileText className="size-5 shrink-0 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 shrink-0 text-ember" aria-hidden="true" />}
+                    <ImageIcon className="size-5 shrink-0 text-ember" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{f.name}</span>
                     <span className="tabular shrink-0 text-sm text-ink-faint">{(f.size / 1048576).toFixed(1)} MB</span>
                     <button type="button" onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="-my-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-ink/6 hover:text-bad" aria-label={`Quitar ${f.name}`}>
@@ -441,7 +461,7 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
                 ))}
               </ul>
             )}
-
+            <Hint className="mt-4">Guardamos una copia y descartamos el archivo: conserva tus originales. El equipo verá todo lo que aparece en la imagen; tapa lo que pueda identificarte.</Hint>
           </div>
         )}
 
@@ -451,7 +471,7 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
               <Summary label="Situación" value={form.category === "other" && form.categoryDetail.trim() ? `Otro · ${form.categoryDetail.trim()}` : categoryLabel(form.category)} onEdit={() => editStep("category")} />
               <Summary label="Qué sucedió" value={form.description} onEdit={() => editStep("story")} long />
               <Summary label="Dónde y cuándo" value={[form.location, toPayload(form).incidentDate && new Date(`${toPayload(form).incidentDate}T12:00:00`).toLocaleDateString("es-PE", { dateStyle: "long" })].filter(Boolean).join(" · ") || "Sin indicar"} onEdit={() => editStep("story")} />
-              {evidence && <Summary label="Evidencias" value={files.length ? `${files.length} archivo${files.length > 1 ? "s" : ""}` : "Ninguna"} onEdit={() => editStep("evidence")} />}
+              <Summary label="Evidencias" value={files.length ? `${files.length} ${files.length > 1 ? "imágenes" : "imagen"}` : "Ninguna"} onEdit={() => editStep("evidence")} />
             </dl>
 
             <div>
@@ -501,7 +521,7 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
         <div
           className={cn(
             "z-10 -mx-5 mt-8 flex items-center gap-2 border-t-2 border-dashed border-crease px-5 py-3 sm:static sm:mx-0 sm:mt-9 sm:justify-between sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0",
-            step < steps.length - 1 && "sticky bottom-0 -mb-8 rounded-b-[6px] bg-paper sm:mb-0",
+            step < STEPS.length - 1 && "sticky bottom-0 -mb-8 rounded-b-[6px] bg-paper sm:mb-0",
           )}
         >
           {fromReview ? null : step > 0 ? (
@@ -511,8 +531,8 @@ export function ReportWizard({ evidence }: { evidence: boolean }) {
           ) : (
             <ButtonLink href="/" variant="ghost" className="h-13 px-3 sm:h-11 sm:px-5">Cancelar</ButtonLink>
           )}
-          {step < steps.length - 1 ? (
-            <Button type="submit" size="lg" className="flex-1 px-4 sm:ml-auto sm:flex-none sm:px-7">
+          {step < STEPS.length - 1 ? (
+            <Button type="submit" size="lg" disabled={preparing} className="flex-1 px-4 sm:ml-auto sm:flex-none sm:px-7">
               {fromReview ? "Guardar y volver a revisar" : "Continuar"} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
           ) : (
@@ -543,10 +563,10 @@ function dateError(text: string): string | undefined {
   return parsed.success ? undefined : parsed.error.issues[0]?.message;
 }
 
-function Stepper({ steps, step }: { steps: Step[]; step: number }) {
+function Stepper({ step }: { step: number }) {
   return (
     <ol className="flex items-center gap-1.5 sm:gap-2" aria-label="Progreso del reporte">
-      {steps.map(({ label }, i) => {
+      {STEPS.map(({ label }, i) => {
         const state = i < step ? "done" : i === step ? "current" : "todo";
         return (
           <li key={label} className="flex flex-1 items-center gap-1.5 sm:gap-2" aria-current={state === "current" ? "step" : undefined}>
@@ -565,7 +585,7 @@ function Stepper({ steps, step }: { steps: Step[]; step: number }) {
               </span>
             </span>
             <span className={cn("hidden text-sm font-medium lg:inline", state === "current" ? "text-ink" : "text-ink-faint")}>{label}</span>
-            {i < steps.length - 1 && <span className={cn("dash-line flex-1", i < step ? "text-ink/70" : "text-ink/20")} aria-hidden="true" />}
+            {i < STEPS.length - 1 && <span className={cn("dash-line flex-1", i < step ? "text-ink/70" : "text-ink/20")} aria-hidden="true" />}
           </li>
         );
       })}
@@ -610,7 +630,7 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
   onSaved: () => void;
   result: Result;
   uploads: UploadState[];
-  onRetry: (files: File[]) => void;
+  onRetry: (files: Attachment[]) => void;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const [copied, setCopied] = useState(false);
@@ -692,14 +712,14 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
                   <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", u.status === "done" ? "bg-ok" : u.status === "failed" ? "bg-bad" : "animate-pulse bg-warn")} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="break-all">{u.file.name}</span>
-                    <span className="text-ink-soft"> — {u.status === "done" ? "recibido, en análisis de seguridad" : u.status === "failed" ? u.message : "subiendo…"}</span>
+                    <span className="text-ink-soft"> — {u.status === "done" ? "recibida" : u.status === "failed" ? u.message : "subiendo…"}</span>
                   </span>
                 </li>
               ))}
             </ul>
             {failed.length > 0 && !busy && (
-              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onRetry(failed.map((f) => f.file))}>
-                Reintentar archivos fallidos
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onRetry(failed)}>
+                Reintentar imágenes fallidas
               </Button>
             )}
           </div>

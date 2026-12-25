@@ -43,6 +43,16 @@ export const statusPath = (current: ReportStatus): ReportStatus[] => [
   current === "CLOSED" ? "CLOSED" : "RESOLVED",
 ];
 
+/**
+ * Nobody picks a mode any more: leaving an e-mail stores the report as
+ * "confidential", leaving none as "anonymous". The panel says just that.
+ */
+export const CONTACT_FILTERS = [
+  { value: "confidential", label: "Con correo" },
+  { value: "anonymous", label: "Sin correo" },
+] as const;
+export const contactLabel = (submissionType: string) => CONTACT_FILTERS.find((c) => c.value === submissionType)?.label ?? submissionType;
+
 export type AdminRole = "student_admin" | "institutional_admin" | "super_admin";
 export const ROLE_LABELS: Record<AdminRole, string> = {
   student_admin: "Equipo estudiantil",
@@ -62,35 +72,4 @@ export function allowedTransitions(role: AdminRole, from: ReportStatus): ReportS
   return map[from];
 }
 
-export const FACULTIES = [
-  "Facultad de Administración",
-  "Facultad de Arquitectura y Urbanismo",
-  "Facultad de Ciencias Económicas",
-  "Facultad de Ciencias Financieras y Contables",
-  "Facultad de Ciencias Naturales y Matemática",
-  "Facultad de Ciencias Sociales",
-  "Facultad de Derecho y Ciencia Política",
-  "Facultad de Educación",
-  "Facultad de Ingeniería Civil",
-  "Facultad de Ingeniería Electrónica e Informática",
-  "Facultad de Ingeniería Geográfica, Ambiental y Ecoturismo",
-  "Facultad de Ingeniería Industrial y de Sistemas",
-  "Facultad de Humanidades",
-  "Facultad de Medicina «Hipólito Unanue»",
-  "Facultad de Odontología",
-  "Facultad de Oceanografía, Pesquería, Ciencias Alimentarias y Acuicultura",
-  "Facultad de Psicología",
-  "Facultad de Tecnología Médica",
-  "Escuela Universitaria de Posgrado",
-  "Centro preuniversitario",
-  "Oficinas administrativas",
-  "Otra dependencia",
-] as const;
-
-export const EVIDENCE_MIME = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
-export const EVIDENCE_EXT: Record<(typeof EVIDENCE_MIME)[number], string[]> = {
-  "image/jpeg": ["jpg", "jpeg"],
-  "image/png": ["png"],
-  "image/webp": ["webp"],
-  "application/pdf": ["pdf"],
-};
+export const EVIDENCE_MIME = ["image/jpeg", "image/png", "image/webp"] as const;

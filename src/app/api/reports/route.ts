@@ -7,6 +7,11 @@ import { fieldErrors, reportSchema } from "@/lib/validation";
 
 const MAX_BODY = 64 * 1024;
 
+/** GET — answers nothing; the form calls it early to wake the function up. */
+export function GET() {
+  return new Response(null, { status: 204 });
+}
+
 /** POST /api/reports — receives a report. Returns the private code ONCE. */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return jsonError(403, "Origen no permitido.");
@@ -56,10 +61,10 @@ export async function POST(request: Request) {
       p_reference: reference,
       p_category: data.category,
       p_description: data.description,
-      p_faculty: data.faculty ?? null,
+      p_faculty: null, // no longer asked; kept for older reports,
       p_location: data.location ?? null,
       p_incident_date: data.incidentDate ?? null,
-      p_involved_parties: data.involvedParties ?? null,
+      p_involved_parties: null,
       p_submission_type: data.submissionType,
       p_token_hash: hashTrackingCode(code, cfg.trackingPepper),
       p_contact_type: contact?.type ?? null,

@@ -6,7 +6,7 @@ import { Panel, StatusBadge, fmtDate } from "@/components/admin-ui";
 import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
 import { allowedTransitions, categoryLabel, statusLabel, type ReportStatus } from "@/lib/domain";
-import { ContactReveal, NoteForm, RevokeForm, StatusForm } from "./forms";
+import { ContactReveal, RevokeForm, StatusForm } from "./forms";
 
 export const metadata: Metadata = { title: "Detalle del reporte" };
 
@@ -15,7 +15,7 @@ type Report = {
   incident_date: string | null; involved_parties: string | null; status: ReportStatus; submission_type: string;
   created_at: string; updated_at: string; has_contact: boolean;
 };
-type Evidence = { id: string; original_filename: string; mime_type: string; file_size: number; scan_status: string; created_at: string };
+type Evidence = { id: string; mime_type: string; file_size: number; scan_status: string; created_at: string };
 type History = {
   id: string; admin_id: string | null; action: string; previous_status: string | null; new_status: string | null;
   internal_note: string | null; public_message: string | null; referred_to: string | null; created_at: string;
@@ -25,7 +25,7 @@ const ACTION_LABEL: Record<string, string> = {
   status_change: "Cambio de estado", internal_note: "Nota interna", follow_up: "Seguimiento", referral: "Derivación",
 };
 const SCAN_LABEL: Record<string, string> = {
-  pending: "En cuarentena: análisis pendiente", clean: "Analizado", infected: "Bloqueado: no pasó el análisis", error: "En cuarentena: error de análisis",
+  pending: "Sin revisar: se subió antes del cambio de sistema", clean: "Lista para descargar", infected: "Bloqueado: no pasó el análisis", error: "Sin revisar",
 };
 
 export default async function ReportDetailPage({ params }: PageProps<"/admin/reports/[id]">) {
@@ -34,15 +34,16 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   // admin_get_report checks role + Google session and writes the "report.view" audit row.
-  const { data, error } = await admin.supabase.rpc("admin_get_report", { p_report_id: id });
+  // Together, not one after the other: the page is ready in half the time.
+  const [{ data, error }, { data: ev }, { data: hist }] = await Promise.all([
+    admin.supabase.rpc("admin_get_report", { p_report_id: id }),
+    admin.supabase.from("evidence").select("id, mime_type, file_size, scan_status, created_at").eq("report_id", id).order("original_filename").order("created_at"),
+    admin.supabase.from("report_history").select("id, admin_id, action, previous_status, new_status, internal_note, public_message, referred_to, created_at").eq("report_id", id).order("created_at", { ascending: false }),
+  ]);
   if (error) return <Callout tone="bad">No se pudo abrir el reporte.</Callout>;
   if (!data) notFound();
   const r = data as Report;
 
-  const [{ data: ev }, { data: hist }] = await Promise.all([
-    admin.supabase.from("evidence").select("id, original_filename, mime_type, file_size, scan_status, created_at").eq("report_id", id).order("created_at"),
-    admin.supabase.from("report_history").select("id, admin_id, action, previous_status, new_status, internal_note, public_message, referred_to, created_at").eq("report_id", id).order("created_at", { ascending: false }),
-  ]);
   const evidence = (ev ?? []) as Evidence[];
   const history = (hist ?? []) as History[];
   const senior = admin.role === "institutional_admin" || admin.role === "super_admin";
@@ -69,13 +70,14 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
             <dl className="grid gap-x-6 gap-y-4 text-[0.95rem] sm:grid-cols-2">
               {[
                 ["Categoría", r.category_detail ? `${categoryLabel(r.category)}: ${r.category_detail}` : categoryLabel(r.category)],
-                ["Modalidad", r.submission_type === "anonymous" ? "Anónimo" : "Confidencial"],
+                ["Correo de contacto", r.has_contact ? "Sí dejó" : "No dejó"],
                 ["Recibido", fmtDate(r.created_at, true)],
                 ["Última actualización", fmtDate(r.updated_at, true)],
-                ["Facultad o dependencia", r.faculty ?? "Sin indicar"],
                 ["Fecha aproximada del incidente", r.incident_date ? fmtDate(`${r.incident_date}T12:00:00Z`) : "Sin indicar"],
                 ["Lugar", r.location ?? "Sin indicar"],
-                ["Personas o cargos involucrados", r.involved_parties ?? "Sin indicar"],
+                // No longer asked in the form; shown only if an older report has them.
+                ...(r.faculty ? [["Facultad o dependencia", r.faculty]] : []),
+                ...(r.involved_parties ? [["Personas o cargos involucrados", r.involved_parties]] : []),
               ].map(([k, v]) => (
                 <div key={k}><dt className="text-sm text-ink-soft">{k}</dt><dd className="mt-0.5 break-words">{v}</dd></div>
               ))}
@@ -91,16 +93,16 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
               <p className="text-sm text-ink-soft">Sin archivos adjuntos.</p>
             ) : (
               <ul className="divide-y divide-crease">
-                {evidence.map((e) => (
+                {evidence.map((e, i) => (
                   <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
                     {e.mime_type === "application/pdf" ? <FileText className="size-5 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 text-ember" aria-hidden="true" />}
                     <div className="min-w-0 flex-1 basis-48">
-                      <p className="font-medium break-all">{e.original_filename}</p>
+                      <p className="font-medium">{e.mime_type === "application/pdf" ? "Archivo" : "Imagen"} {i + 1}</p>
                       <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB · {SCAN_LABEL[e.scan_status]}</p>
                     </div>
                     {e.scan_status === "clean" ? (
                       <a href={`/api/admin/evidence/${e.id}`} className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink/80 px-3 py-1.5 pointer-coarse:min-h-11 text-sm font-semibold text-ink no-underline hover:bg-ink hover:text-paper">
-                        <Download className="size-4" aria-hidden="true" /> Descargar
+                        <Download className="size-4" aria-hidden="true" /> Descargar<span className="sr-only"> {i + 1}</span>
                       </a>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-sm text-warn"><ShieldAlert className="size-4" aria-hidden="true" /> No disponible</span>
@@ -136,10 +138,9 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
           <Panel title="Cambiar estado" id="cambiar-estado">
             <StatusForm reportId={r.id} status={r.status} role={admin.role} />
           </Panel>
-          <Panel title="Añadir nota"><NoteForm reportId={r.id} /></Panel>
           {senior && (
             <Panel title="Datos de contacto">
-              {r.has_contact ? <ContactReveal reportId={r.id} /> : <p className="text-sm text-ink-soft">{r.submission_type === "anonymous" ? "Reporte anónimo: no hay contacto." : "Quien reportó no dejó contacto."}</p>}
+              {r.has_contact ? <ContactReveal reportId={r.id} /> : <p className="text-sm text-ink-soft">Quien reportó no dejó correo.</p>}
             </Panel>
           )}
           {senior && <RevokeForm reportId={r.id} />}

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldError, Hint, Label, Textarea } from "@/components/ui/field";
+import { Bone, Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/cn";
 import { STATUSES, statusLabel, statusPath, type ReportStatus } from "@/lib/domain";
 
@@ -95,6 +96,17 @@ export function TrackingForm() {
         </Button>
       </form>
 
+      {loading && (
+        <Skeleton label="Consultando…" className="mt-9">
+          <Bone className="h-8 w-56 rounded-xl" />
+          <div className="mt-5 space-y-3 rounded-2xl border-2 border-crease bg-paper p-5">
+            <Bone className="w-24" />
+            <Bone className="h-7 w-40" />
+            <Bone className="w-3/4" />
+            <Bone className="mt-6 h-2 w-full rounded-full" />
+          </div>
+        </Skeleton>
+      )}
       {report && <Result report={report} innerRef={resultRef} />}
     </div>
   );

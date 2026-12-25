@@ -23,7 +23,7 @@ export function SiteHeader({ showCta = true }: { showCta?: boolean }) {
               />
             </ul>
             {showCta && (
-              <ButtonLink href="/reportar" variant="light" size="sm" className="ml-1">
+              <ButtonLink href="/reportar" prefetch variant="light" size="sm" className="ml-1">
                 <span className="lg:hidden">Reportar</span>
                 <span className="hidden lg:inline">Reportar una situación</span>
               </ButtonLink>

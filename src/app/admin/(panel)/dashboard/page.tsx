@@ -12,7 +12,6 @@ type Stats = {
   total: number;
   by_status: Record<string, number>;
   by_category: Record<string, number>;
-  by_faculty: { faculty: string; count: number }[];
   by_week: { week: string; count: number }[];
 };
 
@@ -60,9 +59,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin/
             </Panel>
             <Panel title="Por estado">
               <BarList label="Reportes por estado" rows={STATUSES.map((s) => ({ label: s.label, value: stats.by_status[s.value] ?? 0 }))} />
-            </Panel>
-            <Panel title="Por facultad o dependencia" className="lg:col-span-2">
-              <BarList label="Reportes por facultad" rows={stats.by_faculty.map((f) => ({ label: f.faculty, value: f.count }))} />
             </Panel>
           </div>
         </>

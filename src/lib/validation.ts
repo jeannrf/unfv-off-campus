@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRealDate } from "./date-text";
 import { OPEN_CATEGORY_VALUES, STATUS_VALUES } from "./domain";
 
 const optionalText = (max: number) =>
@@ -14,12 +15,6 @@ export const MIN_INCIDENT_DATE = "2000-01-01";
 
 /** Today in Lima as YYYY-MM-DD: the database checks dates in that time zone too. */
 export const limaToday = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "America/Lima" });
-
-/** A real calendar day (rejects 2026-02-31, which Date would roll into March). */
-const isRealDate = (d: string) => {
-  const t = Date.parse(`${d}T00:00:00Z`);
-  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
-};
 
 /** Optional incident date. Short messages: they also show live under the field. */
 export const incidentDateSchema = z
@@ -57,8 +52,6 @@ export const reportSchema = z
       ),
     location: optionalText(200),
     incidentDate: incidentDateSchema,
-    faculty: optionalText(120),
-    involvedParties: optionalText(500),
     contact: z
       .object({
         type: z.enum(["email", "phone", "other"]),
@@ -91,13 +84,6 @@ export const trackingSchema = z.object({ code: z.string().trim().min(10).max(40)
 export const statusChangeSchema = z.object({
   reportId: z.uuid(),
   newStatus: z.enum(STATUS_VALUES),
-  internalNote: optionalText(4000),
-  publicMessage: optionalText(600),
-});
-
-export const noteSchema = z.object({
-  reportId: z.uuid(),
-  kind: z.enum(["internal_note", "follow_up"]),
   internalNote: optionalText(4000),
   publicMessage: optionalText(600),
 });

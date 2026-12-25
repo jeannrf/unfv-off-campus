@@ -2,7 +2,7 @@
 
 ## 1. Supabase
 
-1. Crea un proyecto en Supabase (región cercana, por ejemplo `sa-east-1`).
+1. Crea un proyecto en Supabase (región cercana, por ejemplo `sa-east-1`). `regions` en `vercel.json` debe ser la región de Vercel más próxima a esa base de datos: hoy está en `us-west-2` (Oregón) y por eso es `pdx1`. Si están lejos, cada consulta suma unos 70 ms.
 2. Aplica las migraciones en orden: `npx supabase link --project-ref <ref> && npx supabase db push` (o pega los archivos de `supabase/migrations/` en el SQL Editor).
 3. **Authentication → Sign In / Providers → User Signups**: desactiva el registro público (*Allow new users to sign up* = off).
 4. **Google Cloud Console** (console.cloud.google.com): crea un proyecto, configura la pantalla de consentimiento OAuth (tipo *External*) y crea un *OAuth client ID* de tipo *Web application* con:
@@ -31,23 +31,16 @@ Guarda `CONTACT_ENCRYPTION_KEY` y `TRACKING_TOKEN_PEPPER` también en un gestor 
 2. Carga las variables en *Settings → Environment Variables* (Production y Preview; usa un proyecto de Supabase distinto para Preview).
 3. Tareas programadas: `vercel.json` las declara con Vercel Schedules y se activan al desplegar en producción. Define `CRON_SECRET` antes de desplegar; Vercel lo envía como `Authorization: Bearer …`. Si ya usabas un cron externo, desactívalo.
    - `retention` (`GET /api/cron/retention`): diario, 08:00 UTC (3:00 en Lima).
-   - `evidence-scan` (`GET /api/cron/scan`): cada hora; reintenta los análisis pendientes.
 4. Recomendado: en Vercel Firewall, agrega límites de tasa para `/api/*` además del limitador propio.
 
-## 4. ClamAV
-
-Necesitas un `clamd` accesible por TCP (por ejemplo, un contenedor `clamav/clamav` en un servicio que lo permita) y configurar `CLAMAV_HOST` y `CLAMAV_PORT`. `clamd` no tiene autenticación ni cifrado: no lo expongas a internet; usa una red privada o un túnel.
-
-La carga de evidencias está desactivada por defecto. Cuando el análisis funcione, define `EVIDENCE_UPLOADS_ENABLED=true` y vuelve a desplegar: el formulario recupera el paso «Evidencias». Sin `CLAMAV_HOST` esa variable no tiene efecto.
-
-## 5. Primer administrador
+## 4. Primer administrador
 
 ```bash
 SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/bootstrap-super-admin.mjs persona@dominio
 ```
 Ver [PERMISSIONS.md](PERMISSIONS.md).
 
-## 6. Recuperación
+## 5. Recuperación
 
 - **Base de datos:** restaura desde los backups/PITR de Supabase.
 - **Evidencias:** Storage no está incluido en los backups de la base de datos; si lo necesitas, programa una copia periódica del bucket a un almacenamiento privado cifrado.

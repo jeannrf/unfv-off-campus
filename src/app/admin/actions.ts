@@ -7,7 +7,7 @@ import { serverConfig } from "@/lib/env";
 import { createServiceClient, createSessionClient } from "@/lib/supabase/server";
 import { decryptContact } from "@/lib/tokens";
 import {
-  fieldErrors, inviteSchema, noteSchema, profileUpdateSchema, settingSchema, statusChangeSchema,
+  fieldErrors, inviteSchema, profileUpdateSchema, settingSchema, statusChangeSchema,
 } from "@/lib/validation";
 
 export type ActionState = { ok?: boolean; message?: string; fields?: Record<string, string> };
@@ -39,29 +39,6 @@ export async function changeStatusAction(_: ActionState, form: FormData): Promis
   if (error) return { ok: false, message: adminErrorMessage(error) };
   revalidatePath(`/admin/reports/${d.reportId}`);
   return { ok: true, message: "Estado actualizado." };
-}
-
-export async function addNoteAction(_: ActionState, form: FormData): Promise<ActionState> {
-  const admin = await adminForAction();
-  if (!admin) return DENIED;
-  const parsed = noteSchema.safeParse({
-    reportId: str(form, "reportId"),
-    kind: str(form, "kind"),
-    internalNote: str(form, "internalNote"),
-    publicMessage: str(form, "kind") === "follow_up" ? str(form, "publicMessage") : undefined,
-  });
-  if (!parsed.success) return { ok: false, message: "Revisa los campos.", fields: fieldErrors(parsed.error) };
-  const d = parsed.data;
-  if (!d.internalNote && !d.publicMessage) return { ok: false, message: "Escribe una nota." };
-  const { error } = await admin.supabase.rpc("admin_add_note", {
-    p_report_id: d.reportId,
-    p_kind: d.kind,
-    p_internal_note: d.internalNote ?? null,
-    p_public_message: d.publicMessage ?? null,
-  });
-  if (error) return { ok: false, message: adminErrorMessage(error) };
-  revalidatePath(`/admin/reports/${d.reportId}`);
-  return { ok: true, message: d.kind === "follow_up" ? "Seguimiento registrado." : "Nota interna guardada." };
 }
 
 /** Decrypts the contact on demand; the database call writes the audit row. */

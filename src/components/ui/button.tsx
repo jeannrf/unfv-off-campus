@@ -54,7 +54,7 @@ export function ButtonLink({
   href,
   children,
   ...props
-}: React.AnchorHTMLAttributes<HTMLAnchorElement> & Variants & { href: string }) {
+}: React.AnchorHTMLAttributes<HTMLAnchorElement> & Variants & { href: string; prefetch?: boolean }) {
   return (
     <Link href={href} className={cn(buttonStyles({ variant, size }), className)} {...props}>
       {children}

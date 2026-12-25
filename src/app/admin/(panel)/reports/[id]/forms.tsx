@@ -7,7 +7,7 @@ import { Callout, FieldError, Hint, Label, Select, Textarea } from "@/components
 import { submitKeepingValues } from "@/lib/keep-values";
 import { allowedTransitions, statusLabel, type AdminRole, type ReportStatus } from "@/lib/domain";
 import {
-  addNoteAction, changeStatusAction, revealContactAction, revokeTrackingAction, type ActionState,
+  changeStatusAction, revealContactAction, revokeTrackingAction, type ActionState,
 } from "../../../actions";
 
 function Result({ state }: { state: ActionState }) {
@@ -44,40 +44,6 @@ export function StatusForm({ reportId, status, role }: { reportId: string; statu
         <FieldError message={state.fields?.publicMessage} />
       </div>
       <Button type="submit" loading={pending} className="w-full sm:w-auto">Cambiar estado</Button>
-      <Result state={state} />
-    </form>
-  );
-}
-
-export function NoteForm({ reportId }: { reportId: string }) {
-  const [state, action, pending] = useActionState(addNoteAction, {});
-  const [kind, setKind] = useState<"internal_note" | "follow_up">("internal_note");
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) formRef.current?.reset();
-  }, [state]);
-  return (
-    <form ref={formRef} onSubmit={submitKeepingValues(action)} className="space-y-4">
-      <input type="hidden" name="reportId" value={reportId} />
-      <fieldset>
-        <legend className="mb-1.5 text-[0.95rem] font-semibold">Tipo</legend>
-        <div className="flex flex-wrap gap-x-5 text-[0.95rem]">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2"><input type="radio" name="kind" value="internal_note" checked={kind === "internal_note"} onChange={() => setKind("internal_note")} className="size-5 accent-[#c4401a]" /> Nota interna</label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2"><input type="radio" name="kind" value="follow_up" checked={kind === "follow_up"} onChange={() => setKind("follow_up")} className="size-5 accent-[#c4401a]" /> Nota de seguimiento</label>
-        </div>
-      </fieldset>
-      <div>
-        <Label htmlFor="nt-note">Nota</Label>
-        <Textarea id="nt-note" name="internalNote" rows={3} maxLength={4000} className="min-h-24" />
-      </div>
-      {kind === "follow_up" && (
-        <div>
-          <Label htmlFor="nt-pub">Mensaje para quien reportó <span className="font-normal text-ink-soft">(opcional)</span></Label>
-          <Textarea id="nt-pub" name="publicMessage" rows={2} maxLength={600} className="min-h-20" />
-          <Hint>Aparece en /seguimiento.</Hint>
-        </div>
-      )}
-      <Button type="submit" variant="outline" loading={pending} className="w-full sm:w-auto">Guardar nota</Button>
       <Result state={state} />
     </form>
   );

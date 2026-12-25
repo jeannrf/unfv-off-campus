@@ -19,7 +19,7 @@ Testimonios, datos de contacto, evidencias, la identidad de quien reporta y la i
 | CSRF | Endpoints públicos exigen `Origin` del mismo host; las Server Actions de Next.js verifican origen. |
 | XSS | React escapa todo el texto; no se usa `dangerouslySetInnerHTML`; CSP con nonce y `strict-dynamic`, `object-src 'none'`, `frame-ancestors 'none'`. |
 | Inyección SQL | Solo consultas parametrizadas (cliente de Supabase / RPC); filtros validados contra listas permitidas; funciones con `search_path = ''`. |
-| Archivos maliciosos | Tipo detectado por bytes, extensión coherente, PDF sin JavaScript/acciones, nombres aleatorios, bucket privado, cuarentena hasta análisis ClamAV limpio, borrado si está infectado. |
+| Archivos maliciosos | Solo imágenes, detectadas por bytes. El servidor crea un JPEG nuevo a partir de los píxeles y descarta el original, con lo que desaparecen código oculto, datos añadidos y metadatos (GPS, dispositivo). Límite de píxeles, nombres aleatorios y bucket privado. |
 | Filtración por logs | Los handlers solo registran códigos de error, nunca cuerpos. Sin analítica de terceros. |
 | Secretos en el repositorio o el bundle | Solo `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY` llegan al navegador. `server-only` impide importar módulos de servidor en el cliente. `.env*` ignorado. |
 | Rastreo de quien reporta | No se guarda IP; `Referrer-Policy: no-referrer`; sin cookies en el portal público; páginas privadas con `noindex` y `no-store`. |
@@ -32,12 +32,11 @@ CSP con nonce por solicitud, `X-Content-Type-Options: nosniff`, `X-Frame-Options
 
 - `tests/db/rls.test.ts`: visitante, usuario sin rol, sesión sin Google (contraseña, OTP o sin `amr`), administrador desactivado y cada rol contra cada tabla y función; historial y auditoría inmutables; tokens inválidos o revocados; evidencias en cuarentena; MIME no permitido; límite de archivos; límite de solicitudes.
 - `tests/db/transitions.test.ts`: la UI y la BD coinciden en las transiciones permitidas.
-- `src/lib/*.test.ts`: entropía y normalización de códigos, cifrado AES-GCM (manipulación, clave errónea), validación (inyección en enums, fechas futuras, contacto en anónimos), archivos disfrazados/ejecutables/PDF con JS, nombres con rutas.
+- `src/lib/*.test.ts`: entropía y normalización de códigos, cifrado AES-GCM (manipulación, clave errónea), validación (inyección en enums, fechas futuras, contacto en anónimos), imágenes (metadatos y datos añadidos eliminados, archivos disfrazados, exceso de píxeles).
 - `src/app/api/routes.test.ts`: CSRF, ausencia de Origin, fallo honesto sin configuración, `no-store`, secreto de cron.
 
 ## Pendiente / requiere intervención humana
 
-- Configurar ClamAV (o un servicio equivalente) por un canal privado. Hasta entonces la carga de evidencias está desactivada (`EVIDENCE_UPLOADS_ENABLED`).
 - Configurar el proveedor Google en Supabase y pedir a cada administrador que active la verificación en dos pasos de su cuenta de Google.
 - Activar backups / PITR en Supabase según el plan.
 - Prueba de penetración externa antes de uso real.

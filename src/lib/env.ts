@@ -12,7 +12,6 @@ export type ServerConfig = {
   contactKey: Buffer; // 32 bytes, AES-256-GCM
   trackingPepper: string;
   rateLimitSecret: string;
-  clamav: { host: string; port: number } | null;
   cronSecret: string | null;
 };
 
@@ -48,7 +47,6 @@ export function serverConfig(): ServerConfig {
   if (process.env.TRACKING_TOKEN_PEPPER!.length < 32) throw new ConfigError(["TRACKING_TOKEN_PEPPER (min 32 chars)"]);
   if (process.env.RATE_LIMIT_SECRET!.length < 32) throw new ConfigError(["RATE_LIMIT_SECRET (min 32 chars)"]);
 
-  const clamHost = process.env.CLAMAV_HOST?.trim();
   return {
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!,
     supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -56,18 +54,8 @@ export function serverConfig(): ServerConfig {
     contactKey,
     trackingPepper: process.env.TRACKING_TOKEN_PEPPER!,
     rateLimitSecret: process.env.RATE_LIMIT_SECRET!,
-    clamav: clamHost ? { host: clamHost, port: Number(process.env.CLAMAV_PORT ?? 3310) } : null,
     cronSecret: process.env.CRON_SECRET?.trim() || null,
   };
-}
-
-/**
- * Evidence uploads are offered only when they are switched on AND a malware
- * scanner exists: without one, files would stay quarantined and nobody on the
- * team could open them. Off by default.
- */
-export function evidenceUploadsEnabled(): boolean {
-  return process.env.EVIDENCE_UPLOADS_ENABLED?.trim() === "true" && !!process.env.CLAMAV_HOST?.trim();
 }
 
 /** Public values only; safe in the browser bundle. */
