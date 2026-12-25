@@ -3,9 +3,9 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Eye, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Callout, FieldError, Hint, Label, Select, Textarea } from "@/components/ui/field";
+import { Callout, FieldError, Hint, Label, Textarea } from "@/components/ui/field";
 import { submitKeepingValues } from "@/lib/keep-values";
-import { allowedTransitions, statusLabel, type AdminRole, type ReportStatus } from "@/lib/domain";
+import { nextStatus, type ReportStatus } from "@/lib/domain";
 import {
   changeStatusAction, revealContactAction, revokeTrackingAction, type ActionState,
 } from "../../../actions";
@@ -15,23 +15,17 @@ function Result({ state }: { state: ActionState }) {
   return <Callout tone={state.ok ? "ok" : "bad"} className="mt-3 text-sm"><span role="status">{state.message}</span></Callout>;
 }
 
-export function StatusForm({ reportId, status, role }: { reportId: string; status: ReportStatus; role: AdminRole }) {
+export function StatusForm({ reportId, status }: { reportId: string; status: ReportStatus }) {
   const [state, action, pending] = useActionState(changeStatusAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
-  const options = allowedTransitions(role, status);
-  if (options.length === 0) return <p className="text-sm text-ink-soft">Tu rol no puede cambiar el estado desde «{statusLabel(status)}».</p>;
+  const next = nextStatus(status);
   return (
     <form ref={formRef} onSubmit={submitKeepingValues(action)} className="space-y-4">
       <input type="hidden" name="reportId" value={reportId} />
-      <div>
-        <Label htmlFor="newStatus">Nuevo estado</Label>
-        <Select id="newStatus" name="newStatus" required defaultValue={options[0]}>
-          {options.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
-        </Select>
-      </div>
+      <input type="hidden" name="newStatus" value={next} />
       <div>
         <Label htmlFor="st-note">Observación interna <span className="font-normal text-ink-soft">(opcional)</span></Label>
         <Textarea id="st-note" name="internalNote" rows={3} maxLength={4000} className="min-h-24" />
@@ -43,7 +37,7 @@ export function StatusForm({ reportId, status, role }: { reportId: string; statu
         <Hint>Aparece en /seguimiento. No incluyas datos personales ni nombres.</Hint>
         <FieldError message={state.fields?.publicMessage} />
       </div>
-      <Button type="submit" loading={pending} className="w-full sm:w-auto">Cambiar estado</Button>
+      <Button type="submit" loading={pending} className="w-full sm:w-auto">{next === "RESOLVED" ? "Marcar como revisado" : "Volver a «En revisión»"}</Button>
       <Result state={state} />
     </form>
   );

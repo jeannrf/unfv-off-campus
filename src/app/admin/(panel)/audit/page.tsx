@@ -16,7 +16,7 @@ const shortDate = (iso: string) =>
 const LABELS: Record<string, string> = {
   "report.view": "Abrió un testimonio",
   "contact.view": "Vio datos de contacto",
-  "evidence.download": "Descargó una evidencia",
+  "evidence.download": "Abrió una evidencia",
   "report.status_change": "Cambió un estado",
   "report.referral": "Derivó un caso",
   "report.note": "Añadió una nota",

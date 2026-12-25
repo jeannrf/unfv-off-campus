@@ -17,7 +17,7 @@ export default function AyudaPage() {
       <p>Cada audio puede durar hasta 10 minutos. Tu dispositivo lo comprime y le quita los datos ocultos antes de enviarlo, pero la voz se conserva y puede identificar a quien habla. No recibimos videos: adjunta capturas y cuenta en la descripción que lo tienes.</p>
 
       <h2>Con o sin correo de contacto</h2>
-      <p>Al final puedes dejar un correo para que el personal institucional pueda escribirte. Es opcional, se guarda cifrado y separado de tu relato, y el equipo estudiantil no puede verlo.</p>
+      <p>Al final puedes dejar un correo para que podamos escribirte. Es opcional, se guarda cifrado y separado de tu relato, y solo pueden verlo los administradores autorizados, que son parte del equipo estudiantil.</p>
       <p>Si lo dejas vacío, tu reporte es <strong>anónimo</strong>: no guardamos ningún dato tuyo y sigues tu caso solo con el código privado.</p>
 
       <h2>Tu código privado</h2>
@@ -31,7 +31,7 @@ export default function AyudaPage() {
       </ul>
 
       <h2>Quién lee tu reporte</h2>
-      <p>Solo administradores autorizados: integrantes del equipo estudiantil, personal institucional y un superadministrador. Cada correo lo autoriza el superadministrador, uno por uno, y cada lectura queda registrada.</p>
+      <p>Solo el equipo autorizado: los administradores y el superadministrador. Cada correo lo autoriza el superadministrador, uno por uno, y cada lectura queda registrada.</p>
 
       <h2>Si necesitas ayuda ahora</h2>
       <p>OFF CAMPUS no atiende emergencias. Si estás en peligro inmediato, llama a la <a href="tel:105">Central 105</a> de la Policía Nacional del Perú. Para orientación ante situaciones de violencia, está la <a href="tel:100">Línea 100</a> del Ministerio de la Mujer y Poblaciones Vulnerables.</p>

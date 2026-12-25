@@ -6,8 +6,8 @@ import { Input, Label } from "@/components/ui/field";
 import { submitKeepingValues } from "@/lib/keep-values";
 import { updateSettingAction } from "../../actions";
 
-export function SettingRow({ settingKey, value, canEdit, label, unit, help }: {
-  settingKey: string; value: number; canEdit: boolean; label: string; unit: string; help: string;
+export function SettingRow({ settingKey, value, label, unit, help }: {
+  settingKey: string; value: number; label: string; unit: string; help: string;
 }) {
   const [state, action, pending] = useActionState(updateSettingAction, {});
   return (
@@ -28,12 +28,11 @@ export function SettingRow({ settingKey, value, canEdit, label, unit, help }: {
             min={1}
             max={3650}
             defaultValue={value}
-            disabled={!canEdit}
             className="tabular h-11 pr-20"
           />
           <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-ink-soft">{unit}</span>
         </div>
-        {canEdit && <Button type="submit" variant="outline" loading={pending} className="h-11 shrink-0">Guardar</Button>}
+        <Button type="submit" variant="outline" loading={pending} className="h-11 shrink-0">Guardar</Button>
       </div>
     </form>
   );

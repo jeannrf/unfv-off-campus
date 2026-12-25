@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AudioLines, ArrowDown, ArrowLeft, Download, FileText, ImageIcon, ShieldAlert } from "lucide-react";
+import { AudioLines, ArrowLeft, ChevronDown, FileText, ImageIcon, ShieldAlert } from "lucide-react";
 import { Panel, StatusBadge, fmtDate } from "@/components/admin-ui";
 import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
-import { allowedTransitions, categoryLabel, statusLabel, type ReportStatus } from "@/lib/domain";
+import { categoryLabel, statusLabel, type ReportStatus } from "@/lib/domain";
+import { EvidenceDownload, EvidenceViewer } from "./evidence-viewer";
 import { ContactReveal, RevokeForm, StatusForm } from "./forms";
 
 export const metadata: Metadata = { title: "Detalle del reporte" };
@@ -25,7 +26,7 @@ const ACTION_LABEL: Record<string, string> = {
   status_change: "Cambio de estado", internal_note: "Nota interna", follow_up: "Seguimiento", referral: "Derivación",
 };
 const SCAN_LABEL: Record<string, string> = {
-  pending: "Sin revisar: se subió antes del cambio de sistema", clean: "Lista para descargar", infected: "Bloqueado: no pasó el análisis", error: "Sin revisar",
+  pending: "Sin revisar: se subió antes del cambio de sistema", infected: "Bloqueado: no pasó el análisis", error: "Sin revisar",
 };
 
 /** "Imagen 1", "Imagen 2", "Audio 1"…: each kind has its own numbering. */
@@ -56,26 +57,18 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
 
   const evidence = (ev ?? []) as Evidence[];
   const history = (hist ?? []) as History[];
-  const senior = admin.role === "institutional_admin" || admin.role === "super_admin";
 
   return (
     <>
-      <div className="-mt-3 flex items-center justify-between gap-4 text-sm font-semibold">
+      <div className="-mt-3 text-sm font-semibold">
         <Link href="/admin/reports" className="inline-flex min-h-11 items-center gap-1.5 text-ember"><ArrowLeft className="size-4" aria-hidden="true" /> Reportes</Link>
-        {/* Below xl the actions sit after the testimony; this skips the long scroll. */}
-        {allowedTransitions(admin.role, r.status).length > 0 && (
-          <a href="#cambiar-estado" className="inline-flex min-h-11 items-center gap-1.5 text-ember xl:hidden">
-            Cambiar estado <ArrowDown className="size-4" aria-hidden="true" />
-          </a>
-        )}
       </div>
-      <div className="mt-1 mb-8 flex flex-wrap items-center gap-3">
-        <h1 className="font-mono text-[1.9rem] font-extrabold sm:text-[2.2rem]">{r.reference}</h1>
-        <StatusBadge status={r.status} />
-      </div>
+      <h1 className="mb-4 text-[1.25rem] leading-tight font-extrabold sm:text-[2rem]">
+        Detalles del reporte: <span className="whitespace-nowrap">{r.reference}</span>
+      </h1>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.35fr_1fr]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <div className="space-y-4">
           <Panel title="Información general">
             <dl className="grid gap-x-6 gap-y-4 text-[0.95rem] sm:grid-cols-2">
               {[
@@ -104,16 +97,17 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
             ) : (
               <ul className="divide-y divide-crease">
                 {numbered(evidence).map((e) => (
-                  <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
-                    <e.icon className="size-5 text-ember" aria-hidden="true" />
-                    <div className="min-w-0 flex-1 basis-48">
+                  <li key={e.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                    <e.icon className="size-5 shrink-0 text-ember" aria-hidden="true" />
+                    <div className="min-w-0 flex-1 leading-tight">
                       <p className="font-medium">{e.label}</p>
-                      <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB · {SCAN_LABEL[e.scan_status]}</p>
+                      <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB{e.scan_status !== "clean" && ` · ${SCAN_LABEL[e.scan_status]}`}</p>
                     </div>
                     {e.scan_status === "clean" ? (
-                      <a href={`/api/admin/evidence/${e.id}`} className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink/80 px-3 py-1.5 pointer-coarse:min-h-11 text-sm font-semibold text-ink no-underline hover:bg-ink hover:text-paper">
-                        <Download className="size-4" aria-hidden="true" /> Descargar<span className="sr-only"> {e.label}</span>
-                      </a>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <EvidenceDownload id={e.id} label={e.label} />
+                        {e.mime_type !== "application/pdf" && <EvidenceViewer id={e.id} label={e.label} audio={e.mime_type.startsWith("audio/")} />}
+                      </div>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-sm text-warn"><ShieldAlert className="size-4" aria-hidden="true" /> No disponible</span>
                     )}
@@ -121,39 +115,52 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
                 ))}
               </ul>
             )}
-            <p className="mt-3 text-xs text-ink-faint">Cada descarga genera un enlace de 60 segundos y queda en el historial de cambios.</p>
           </Panel>
 
-          <Panel title="Historial">
-            <ol className="space-y-4">
-              {history.map((h) => (
-                <li key={h.id} className="border-l-2 border-dashed border-crease pl-4">
-                  <p className="text-sm text-ink-soft">
-                    {fmtDate(h.created_at, true)} · {h.admin_id ? (h.admin_id === admin.userId ? "Tú" : "Administrador") : "Sistema"}
-                  </p>
-                  <p className="font-semibold">
-                    {ACTION_LABEL[h.action]}
-                    {h.new_status && `: ${h.previous_status ? `${statusLabel(h.previous_status)} → ` : ""}${statusLabel(h.new_status)}`}
-                    {h.referred_to && ` a ${h.referred_to}`}
-                  </p>
-                  {h.internal_note && <p className="mt-1 text-[0.95rem] whitespace-pre-line"><span className="text-ink-soft">Interna: </span>{h.internal_note}</p>}
-                  {h.public_message && <p className="mt-1 text-[0.95rem] whitespace-pre-line"><span className="text-ink-soft">Visible en seguimiento: </span>{h.public_message}</p>}
-                </li>
-              ))}
-            </ol>
+          <Panel>
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block text-[1.15rem] font-bold">Historial</span>
+                  <span className="block text-sm text-ink-soft">{history.length} {history.length === 1 ? "movimiento" : "movimientos"}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-ink/15 px-3.5 py-1.5 text-sm font-semibold group-open:border-ember group-open:text-ember">
+                  <span className="group-open:hidden">Ver</span>
+                  <span className="hidden group-open:inline">Ocultar</span>
+                  <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
+              </summary>
+              <div className="mt-4 border-t border-crease pt-4">
+              <ol className="space-y-4">
+                {history.map((h) => (
+                  <li key={h.id} className="border-l-2 border-dashed border-crease pl-4">
+                    <p className="text-sm text-ink-soft">
+                      {fmtDate(h.created_at, true)} · {h.admin_id ? (h.admin_id === admin.userId ? "Tú" : "Administrador") : "Sistema"}
+                    </p>
+                    <p className="font-semibold">
+                      {ACTION_LABEL[h.action]}
+                      {h.new_status && `: ${h.previous_status ? `${statusLabel(h.previous_status)} → ` : ""}${statusLabel(h.new_status)}`}
+                      {h.referred_to && ` a ${h.referred_to}`}
+                    </p>
+                    {h.internal_note && <p className="mt-1 text-[0.95rem] whitespace-pre-line"><span className="text-ink-soft">Interna: </span>{h.internal_note}</p>}
+                    {h.public_message && <p className="mt-1 text-[0.95rem] whitespace-pre-line"><span className="text-ink-soft">Visible en seguimiento: </span>{h.public_message}</p>}
+                  </li>
+                ))}
+              </ol>
+              </div>
+            </details>
           </Panel>
         </div>
 
-        <div className="space-y-6">
-          <Panel title="Cambiar estado" id="cambiar-estado">
-            <StatusForm reportId={r.id} status={r.status} role={admin.role} />
+        <div className="space-y-4">
+          <Panel title="Estado">
+            <p className="-mt-2 mb-4"><StatusBadge status={r.status} /></p>
+            <StatusForm reportId={r.id} status={r.status} />
           </Panel>
-          {senior && (
-            <Panel title="Datos de contacto">
-              {r.has_contact ? <ContactReveal reportId={r.id} /> : <p className="text-sm text-ink-soft">Quien reportó no dejó correo.</p>}
-            </Panel>
-          )}
-          {senior && <RevokeForm reportId={r.id} />}
+          <Panel title="Datos de contacto">
+            {r.has_contact ? <ContactReveal reportId={r.id} /> : <p className="text-sm text-ink-soft">Quien reportó no dejó correo.</p>}
+          </Panel>
+          <RevokeForm reportId={r.id} />
         </div>
       </div>
     </>

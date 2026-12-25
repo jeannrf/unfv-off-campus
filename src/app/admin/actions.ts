@@ -43,7 +43,7 @@ export async function changeStatusAction(_: ActionState, form: FormData): Promis
 
 /** Decrypts the contact on demand; the database call writes the audit row. */
 export async function revealContactAction(reportId: string): Promise<{ ok: boolean; type?: string; value?: string; message?: string }> {
-  const admin = await adminForAction(["institutional_admin", "super_admin"]);
+  const admin = await adminForAction();
   if (!admin) return { ok: false, message: "No tienes permiso para ver datos de contacto." };
   if (!/^[0-9a-f-]{36}$/i.test(reportId)) return { ok: false, message: "Identificador no válido." };
   const { data, error } = await admin.supabase.rpc("admin_get_contact", { p_report_id: reportId });
@@ -58,7 +58,7 @@ export async function revealContactAction(reportId: string): Promise<{ ok: boole
 }
 
 export async function revokeTrackingAction(_: ActionState, form: FormData): Promise<ActionState> {
-  const admin = await adminForAction(["institutional_admin", "super_admin"]);
+  const admin = await adminForAction();
   if (!admin) return DENIED;
   const reportId = str(form, "reportId") ?? "";
   const { error } = await admin.supabase.rpc("admin_revoke_tracking", { p_report_id: reportId });
@@ -141,7 +141,7 @@ export async function updateAdminAction(_: ActionState, form: FormData): Promise
 }
 
 export async function updateSettingAction(_: ActionState, form: FormData): Promise<ActionState> {
-  const admin = await adminForAction(["super_admin"]);
+  const admin = await adminForAction();
   if (!admin) return DENIED;
   const parsed = settingSchema.safeParse({ key: str(form, "key"), value: str(form, "value") });
   if (!parsed.success) return { ok: false, message: "Valor no válido (1 a 3650)." };

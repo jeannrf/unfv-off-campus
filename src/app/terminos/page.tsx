@@ -25,7 +25,7 @@ export default function TerminosPage() {
       </ul>
 
       <h2>Qué hace el equipo con tu reporte</h2>
-      <p>Lo revisa y, al final, lo marca como atendido o lo cierra si no puede hacer más (por ejemplo, por falta de información). Cada paso queda registrado. Los mensajes que veas en el seguimiento son los únicos textos que el equipo comparte contigo.</p>
+      <p>Lo revisa y, cuando termina, lo marca como revisado. Cada paso queda registrado. Los mensajes que veas en el seguimiento son los únicos textos que el equipo comparte contigo.</p>
 
       <h2>Uso indebido</h2>
       <p>La plataforma limita el número de envíos y consultas para impedir abusos automatizados. Los reportes que incumplan estos términos pueden cerrarse sin más trámite.</p>

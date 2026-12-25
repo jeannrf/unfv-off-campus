@@ -11,10 +11,8 @@ export function PageTitle({ title, children }: { title: string; children?: React
 }
 
 const STATUS_TONE: Record<string, string> = {
-  RECEIVED: "bg-[#fde6d6] text-[#7a2a0c]",
   UNDER_REVIEW: "bg-[#fff0c7] text-[#6b4a00]",
   RESOLVED: "bg-[#ddf1e4] text-[#1d4d31]",
-  CLOSED: "bg-ink/8 text-ink-soft",
 };
 
 export function StatusBadge({ status }: { status: string }) {

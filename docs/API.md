@@ -33,7 +33,7 @@ Cuerpo JSON (≤ 64 KB), validado con `reportSchema` (`src/lib/validation.ts`):
 ## Administrativos
 
 ### `GET /api/admin/evidence/:id`
-Requiere sesión de administrador iniciada con Google. La BD autoriza (`admin_authorize_evidence`: rol, archivo disponible) y audita; luego se redirige (`303`) a una URL firmada de 60 s. `401`/`403`/`404` en caso contrario.
+Requiere sesión de administrador iniciada con Google. La BD autoriza (`admin_authorize_evidence`: rol, archivo disponible) y audita; luego se redirige (`303`) a una URL firmada de 60 s para descargarlo. Con `?view=1` devuelve el propio archivo (`inline`, `no-store`) para verlo dentro del panel; se audita igual. `401`/`403`/`404` en caso contrario.
 
 Las demás operaciones del panel son **Server Actions** (`src/app/admin/actions.ts`): cambio de estado (con observación interna y mensaje opcionales), ver contacto, revocar código, autorizar y modificar administradores, configuración. Cada una vuelve a verificar la sesión en el servidor y llama a una función `admin_*` que verifica el rol en la BD.
 
@@ -42,4 +42,4 @@ Retorno del inicio de sesión con Google. Intercambia el código PKCE por la ses
 
 ## Tareas programadas
 
-`GET /api/cron/retention` (borra reportes atendidos o cerrados vencidos y sus archivos; `500` si algún archivo no se pudo borrar). Requiere `Authorization: Bearer $CRON_SECRET`. `vercel.json` la programa a diario.
+`GET /api/cron/retention` (borra reportes revisados vencidos y sus archivos; `500` si algún archivo no se pudo borrar). Requiere `Authorization: Bearer $CRON_SECRET`. `vercel.json` la programa a diario.

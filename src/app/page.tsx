@@ -11,7 +11,7 @@ const PROMISES = [
   { icon: EyeOff, title: "No es una publicación.", body: "Nada de lo que envías aparece en la web. No hay muro, ni comentarios, ni perfiles." },
   { icon: ShieldCheck, title: "Solo lo lee quien debe leerlo.", body: "Únicamente administradores autorizados uno por uno pueden abrir los reportes, y cada lectura queda registrada." },
   { icon: UserX, title: "Puedes no decir quién eres.", body: "No pedimos nombre ni teléfono, y no necesitas crear una cuenta. Dejar un correo de contacto es opcional." },
-  { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Les quitamos los datos ocultos, como la ubicación, y solo el equipo puede abrirlas, con enlaces que caducan en un minuto." },
+  { icon: FileLock2, title: "Tus evidencias quedan guardadas en privado.", body: "Les quitamos los datos ocultos, como la ubicación, y solo el equipo puede abrirlas. Cada apertura queda registrada." },
   { icon: KeyRound, title: "Un código solo para ti.", body: "Al enviar recibes un código privado para consultar el estado. No lo guardamos en texto: si lo pierdes, no podemos recuperarlo." },
 ];
 

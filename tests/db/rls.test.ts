@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb, createAdmin, createUser, hash, root, run, submitReport } from "./helpers";
 
 let student: string;
-let institutional: string;
+let reviewer: string;
 let superAdmin: string;
 let otherSuper: string;
 let plainUser: string;
@@ -14,10 +14,10 @@ let confReport: string;
 
 beforeAll(async () => {
   student = await createAdmin("student@test.invalid", "student_admin");
-  institutional = await createAdmin("inst@test.invalid", "institutional_admin");
+  reviewer = await createAdmin("inst@test.invalid", "super_admin");
   superAdmin = await createAdmin("super@test.invalid", "super_admin");
   otherSuper = await createAdmin("super2@test.invalid", "super_admin");
-  inactive = await createAdmin("inactive@test.invalid", "institutional_admin", false);
+  inactive = await createAdmin("inactive@test.invalid", "super_admin", false);
   plainUser = await createUser("user@test.invalid");
   anonReport = await submitReport({ token: "tok-anon" });
   confReport = await submitReport({ token: "tok-conf", type: "confidential", contact: "cipher" });
@@ -85,7 +85,7 @@ describe("authenticated user without an admin profile", () => {
 
 describe("Google sign-in is required", () => {
   it.each(["password", "otp"] as const)("an admin with a %s session sees nothing", async (method) => {
-    const me = { kind: "user" as const, id: institutional, method };
+    const me = { kind: "user" as const, id: reviewer, method };
     expect(await run(me, "select id from public.reports")).toHaveLength(0);
     await expect(run(me, "select public.admin_get_report($1)", [anonReport])).rejects.toThrow(deny);
     const [{ w }] = await run<{ w: { oauth: boolean } }>(me, "select public.admin_whoami() as w");
@@ -93,11 +93,11 @@ describe("Google sign-in is required", () => {
   });
 
   it("a session with no amr claim sees nothing", async () => {
-    expect(await run({ kind: "user", id: institutional, method: null }, "select id from public.reports")).toHaveLength(0);
+    expect(await run({ kind: "user", id: reviewer, method: null }, "select id from public.reports")).toHaveLength(0);
   });
 
   it("the same admin signed in with Google does see reports", async () => {
-    expect((await run({ kind: "user", id: institutional }, "select id from public.reports")).length).toBeGreaterThan(0);
+    expect((await run({ kind: "user", id: reviewer }, "select id from public.reports")).length).toBeGreaterThan(0);
   });
 });
 
@@ -131,28 +131,34 @@ describe("student_admin", () => {
     expect(Number(after[0].n)).toBe(Number(before[0].n) + 1);
   });
 
-  it("cannot read contact data", async () => {
+  it("reads contact data only through the audited function", async () => {
     await expect(run(me(), "select * from public.report_contacts")).rejects.toThrow(deny);
-    await expect(run(me(), "select public.admin_get_contact($1)", [confReport])).rejects.toThrow(deny);
+    const [row] = await run<{ c: { encrypted_value: string } }>(me(), "select public.admin_get_contact($1) as c", [confReport]);
+    expect(row.c.encrypted_value).toBe("v1:cipher");
+    expect(await root("select 1 from public.access_audit where admin_id = $1 and action = 'contact.view'", [student])).toHaveLength(1);
+  });
+
+  it("can change settings and revoke a tracking code", async () => {
+    const [{ value }] = await root<{ value: number }>("select value from public.app_settings where key = 'evidence_max_files'");
+    await run(me(), "select public.admin_update_setting('evidence_max_files', $1)", [value]);
+    const id = await submitReport({ token: "tok-student-revoke" });
+    await run(me(), "select public.admin_revoke_tracking($1)", [id]);
+    expect(await root("select 1 from public.report_tracking where report_id = $1 and revoked_at is not null", [id])).toHaveLength(1);
   });
 
   it("cannot read the audit log", async () => {
     expect(await run(me(), "select id from public.access_audit")).toHaveLength(0);
   });
 
-  it("can move RECEIVED -> UNDER_REVIEW and history records it", async () => {
-    await run(me(), "select public.admin_change_status($1, 'UNDER_REVIEW', 'nota interna', null)", [anonReport]);
-    const [r] = await root<{ status: string }>("select status from public.reports where id = $1", [anonReport]);
-    expect(r.status).toBe("UNDER_REVIEW");
-    const hist = await root<{ admin_id: string; previous_status: string }>(
-      "select admin_id, previous_status from public.report_history where report_id = $1 and action = 'status_change' and admin_id is not null",
-      [anonReport]);
-    expect(hist[0]).toMatchObject({ admin_id: student, previous_status: "RECEIVED" });
-  });
-
-  it("cannot resolve or close", async () => {
-    await expect(run(me(), "select public.admin_change_status($1, 'RESOLVED')", [anonReport])).rejects.toThrow(deny);
-    await expect(run(me(), "select public.admin_change_status($1, 'CLOSED')", [anonReport])).rejects.toThrow(deny);
+  it("can mark a report as reviewed and reopen it, and nothing else", async () => {
+    const status = async () => (await root<{ status: string }>("select status from public.reports where id = $1", [confReport]))[0].status;
+    expect(await status()).toBe("UNDER_REVIEW"); // where every report starts
+    await run(me(), "select public.admin_change_status($1, 'RESOLVED')", [confReport]);
+    expect(await status()).toBe("RESOLVED");
+    await run(me(), "select public.admin_change_status($1, 'UNDER_REVIEW')", [confReport]);
+    for (const to of ["CLOSED", "RECEIVED"]) {
+      await expect(run(me(), "select public.admin_change_status($1, $2)", [confReport, to])).rejects.toThrow(deny);
+    }
   });
 
   it("the removed statuses and referral no longer exist", async () => {
@@ -161,10 +167,9 @@ describe("student_admin", () => {
     await expect(run(me(), "select public.admin_refer($1, 'x')", [anonReport])).rejects.toThrow(/does not exist/);
   });
 
-  it("cannot manage admins or settings", async () => {
+  it("cannot manage admins", async () => {
     await expect(run(me(), "select * from public.admin_list_admins()")).rejects.toThrow(deny);
     await expect(run(me(), "select public.admin_update_profile($1, 'super_admin', true)", [student])).rejects.toThrow(deny);
-    await expect(run(me(), "select public.admin_update_setting('evidence_max_files', 9)")).rejects.toThrow(deny);
   });
 
   it("cannot write tables directly", async () => {
@@ -174,24 +179,29 @@ describe("student_admin", () => {
   });
 });
 
-describe("institutional_admin", () => {
-  const me = () => ({ kind: "user" as const, id: institutional });
+describe("super_admin on a report", () => {
+  const me = () => ({ kind: "user" as const, id: reviewer });
 
   it("reads contact data and the read is audited", async () => {
     const [row] = await run<{ c: { encrypted_value: string } }>(me(), "select public.admin_get_contact($1) as c", [confReport]);
     expect(row.c.encrypted_value).toBe("v1:cipher");
-    const audit = await root("select 1 from public.access_audit where admin_id = $1 and action = 'contact.view'", [institutional]);
+    const audit = await root("select 1 from public.access_audit where admin_id = $1 and action = 'contact.view'", [reviewer]);
     expect(audit.length).toBe(1);
   });
 
-  it("can mark a case under review as handled (Atendido)", async () => {
+  it("can mark a case as reviewed, reopen it, and history records it", async () => {
+    await run(me(), "select public.admin_change_status($1, 'RESOLVED')", [anonReport]);
+    await run(me(), "select public.admin_change_status($1, 'UNDER_REVIEW')", [anonReport]);
+    await expect(run(me(), "select public.admin_change_status($1, 'CLOSED')", [anonReport])).rejects.toThrow(deny);
     await run(me(), "select public.admin_change_status($1, 'RESOLVED', 'hablamos con la autoridad', 'Tu caso fue atendido.')", [anonReport]);
     const [r] = await root<{ status: string }>("select status from public.reports where id = $1", [anonReport]);
     expect(r.status).toBe("RESOLVED");
+    const hist = await root<{ admin_id: string }>("select admin_id from public.report_history where report_id = $1 and admin_id is not null", [anonReport]);
+    expect(hist.map((h) => h.admin_id)).toEqual([reviewer, reviewer, reviewer]);
   });
 
   it("cannot change its own role nor manage admins", async () => {
-    await expect(run(me(), "select public.admin_update_profile($1, 'super_admin', true)", [institutional])).rejects.toThrow(deny);
+    await expect(run(me(), "select public.admin_update_profile($1, 'super_admin', true)", [reviewer])).rejects.toThrow(deny);
   });
 });
 
@@ -242,7 +252,7 @@ describe("tracking", () => {
   });
 
   it("rejects a revoked code", async () => {
-    await run({ kind: "user", id: institutional }, "select public.admin_revoke_tracking($1)", [confReport]);
+    await run({ kind: "user", id: reviewer }, "select public.admin_revoke_tracking($1)", [confReport]);
     const [row] = await run<{ t: unknown }>({ kind: "service" }, "select public.tracking_status($1) as t", [hash("tok-conf")]);
     expect(row.t).toBeNull();
   });

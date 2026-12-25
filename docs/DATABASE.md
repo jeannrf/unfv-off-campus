@@ -12,6 +12,9 @@ PostgreSQL en Supabase. Migraciones versionadas en `supabase/migrations/`:
 | `…0006_four_statuses.sql` | Cuatro estados (Recibido, En revisión, Atendido, Cerrado); se eliminan «Pendiente de información», «Derivado» y `admin_refer` |
 | `…0007_retention_resolved.sql` | La retención borra también los reportes atendidos, no solo los cerrados |
 | `…0008_audio_evidence.sql` | Permite `audio/mpeg` en `evidence` y en el bucket |
+| `…0009_two_statuses.sql` | Dos estados: En revisión y Revisado; convierte los reportes existentes |
+| `…0010_two_roles.sql` | Dos roles: Administrador y Superadministrador; `institutional_admin` ya no se puede asignar |
+| `…0011_admin_permissions.sql` | El Administrador también ve contactos, revoca códigos y cambia la configuración |
 
 No se guardan binarios en Postgres. El esquema `app` no se expone por la API de datos.
 
@@ -50,7 +53,7 @@ rate_limits, app_settings: independientes
 
 **rate_limits**: `bucket` · `key_hash` · `window_start` · `hits`. Se limpia sola (> 2 días).
 
-**app_settings**: `tracking_token_days` (365), `evidence_max_files` (5), `evidence_max_mb` (4), `evidence_upload_window_minutes` (60), `retention_closed_days` (730; se cuenta desde la última actualización de un reporte atendido o cerrado).
+**app_settings**: `tracking_token_days` (365), `evidence_max_files` (5), `evidence_max_mb` (4), `evidence_upload_window_minutes` (60), `retention_closed_days` (730; se cuenta desde la última actualización de un reporte revisado).
 
 ## Integridad
 
@@ -60,21 +63,14 @@ rate_limits, app_settings: independientes
 
 ## Flujo de estados
 
-Cuatro estados (migración 0006, decisión del responsable del 11/12/2026: el equipo gestiona con las autoridades por fuera de la plataforma, así que no hay derivación ni «pendiente de información»; un reporte anónimo no puede responder y el caso quedaría trabado).
+Dos estados (migración 0009, decisión del responsable del 25/12/2026, para simplificar el trabajo del equipo).
 
 | Estado | En pantalla | Significa |
 |---|---|---|
-| `RECEIVED` | Recibido | Acaba de llegar |
-| `UNDER_REVIEW` | En revisión | Alguien del equipo lo está viendo |
-| `RESOLVED` | Atendido | Era un caso real y el equipo lo atendió |
-| `CLOSED` | Cerrado | No se pudo hacer más (falta de pruebas, fuera de alcance…) |
+| `UNDER_REVIEW` | En revisión | Estado inicial de todo reporte |
+| `RESOLVED` | Revisado | El equipo terminó con él; se puede reabrir |
 
-```
-RECEIVED ─► UNDER_REVIEW ─► RESOLVED ─► CLOSED
-   │             └─────────────────────► CLOSED
-   └───────────────────────────────────► CLOSED
-RESOLVED / CLOSED ─► UNDER_REVIEW (reapertura)
-```
+`RECEIVED` (Recibido) y `CLOSED` (Cerrado) siguen en el enum porque aparecen en el historial antiguo, y `submit_report` aún anota la llegada como `RECEIVED` en `report_history`. Ningún reporte puede volver a esos estados.
 
 La matriz exacta por rol está en `app.transition_allowed()` y en [PERMISSIONS.md](PERMISSIONS.md). `tests/db/transitions.test.ts` verifica que la UI y la base de datos coincidan.
 

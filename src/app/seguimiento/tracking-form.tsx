@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError, Hint, Label, Textarea } from "@/components/ui/field";
 import { Bone, Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/cn";
-import { STATUSES, statusLabel, statusPath, type ReportStatus } from "@/lib/domain";
+import { STATUSES, STATUS_VALUES, statusLabel, type ReportStatus } from "@/lib/domain";
 
 type Tracking = {
   reference: string;
@@ -114,8 +114,7 @@ export function TrackingForm() {
 
 function Result({ report, innerRef }: { report: Tracking; innerRef: React.RefObject<HTMLDivElement | null> }) {
   const current = STATUSES.find((s) => s.value === report.status);
-  const path = statusPath(report.status);
-  const pathIndex = path.indexOf(report.status);
+  const pathIndex = STATUS_VALUES.indexOf(report.status);
 
   return (
     <div ref={innerRef} tabIndex={-1} className="mt-9 outline-none" aria-live="polite">
@@ -130,8 +129,8 @@ function Result({ report, innerRef }: { report: Tracking; innerRef: React.RefObj
         <p className="mt-1 text-[1rem] text-ink-soft">{current?.public}</p>
         <p className="mt-3 text-sm text-ink-faint">Última actualización: {fmt(report.updated_at)}</p>
 
-        <ol className="mt-6 grid grid-cols-3 gap-1.5" aria-label="Recorrido del reporte">
-          {path.map((s, i) => {
+        <ol className="mt-6 grid grid-cols-2 gap-1.5" aria-label="Recorrido del reporte">
+          {STATUS_VALUES.map((s, i) => {
             const state = i < pathIndex ? "done" : i === pathIndex ? "current" : "todo";
             return (
               <li key={s} className="flex flex-col gap-2" aria-current={state === "current" ? "step" : undefined}>

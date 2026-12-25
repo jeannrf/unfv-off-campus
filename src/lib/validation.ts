@@ -90,13 +90,13 @@ export const statusChangeSchema = z.object({
 
 export const inviteSchema = z.object({
   email: z.email("Correo no válido.").max(200),
-  role: z.enum(["student_admin", "institutional_admin", "super_admin"]),
+  role: z.enum(["student_admin", "super_admin"]),
   displayName: optionalText(80),
 });
 
 export const profileUpdateSchema = z.object({
   userId: z.uuid(),
-  role: z.enum(["student_admin", "institutional_admin", "super_admin"]),
+  role: z.enum(["student_admin", "super_admin"]),
   active: z.boolean(),
 });
 

@@ -3,11 +3,12 @@ import { ChevronDown } from "lucide-react";
 import { PageTitle, Panel, fmtDate } from "@/components/admin-ui";
 import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
+import type { AdminRole } from "@/lib/domain";
 import { InviteForm, ProfileRow } from "./forms";
 
 export const metadata: Metadata = { title: "Administradores" };
 
-type AdminRow = { user_id: string; email: string; role: "student_admin" | "institutional_admin" | "super_admin"; active: boolean; display_name: string | null; created_at: string; last_sign_in_at: string | null };
+type AdminRow = { user_id: string; email: string; role: AdminRole; active: boolean; display_name: string | null; created_at: string; last_sign_in_at: string | null };
 
 export default async function UsersPage() {
   const admin = await requireAdmin(["super_admin"]);

@@ -15,8 +15,8 @@ Documento técnico para el equipo. La versión para estudiantes está en `/priva
 
 | Dato | Dónde | Quién lo ve | Conservación |
 |---|---|---|---|
-| Testimonio y metadatos del reporte | `reports` | Administradores activos con sesión de Google (lectura auditada) | Hasta `retention_closed_days` tras quedar atendido o cerrado |
-| Contacto (opcional) | `report_contacts`, cifrado | institutional_admin, super_admin (auditado) | Igual que el reporte |
+| Testimonio y metadatos del reporte | `reports` | Administradores activos con sesión de Google (lectura auditada) | Hasta `retention_closed_days` tras quedar revisado |
+| Contacto (opcional) | `report_contacts`, cifrado | Administradores (auditado) | Igual que el reporte |
 | Evidencias | Bucket privado `evidence` + `evidence` | Administradores; copia recodificada, sin metadatos ni archivo original | Igual que el reporte |
 | Huella del código de seguimiento | `report_tracking` | Nadie (solo comparación) | `tracking_token_days` o revocación |
 | Historial de gestión | `report_history` | Administradores; solo `public_message` llega a quien reportó | Igual que el reporte |

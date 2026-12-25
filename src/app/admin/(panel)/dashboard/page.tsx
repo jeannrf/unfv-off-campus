@@ -31,7 +31,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin/
         <Callout tone="bad">No se pudieron cargar las estadísticas.</Callout>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border-2 border-crease bg-crease sm:grid-cols-5">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border-2 border-crease bg-crease sm:grid-cols-3">
             <div className="col-span-2 bg-paper p-4 sm:col-span-1">
               <dt className="text-sm text-ink-soft">Total de reportes</dt>
               <dd className="tabular mt-1 font-display text-[2rem] leading-none font-extrabold">{stats.total}</dd>
@@ -54,11 +54,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin/
             <Panel title="Reportes recibidos por semana (últimas 12)" className="lg:col-span-2">
               <WeekColumns weeks={stats.by_week} />
             </Panel>
-            <Panel title="Por categoría">
+            <Panel title="Por categoría" className="lg:col-span-2">
               <BarList label="Reportes por categoría" rows={CATEGORIES.map((c) => ({ label: c.label, value: stats.by_category[c.value] ?? 0, retired: "retired" in c })).filter((r) => !r.retired || r.value > 0)} />
-            </Panel>
-            <Panel title="Por estado">
-              <BarList label="Reportes por estado" rows={STATUSES.map((s) => ({ label: s.label, value: stats.by_status[s.value] ?? 0 }))} />
             </Panel>
           </div>
         </>

@@ -4,25 +4,26 @@ Los roles viven en `admin_profiles` y se verifican **en la base de datos** en ca
 
 **Por qué Google y no TOTP** (decisión del responsable, 11/12/2026): el equipo no usa apps de autenticación. El segundo factor queda delegado a la cuenta de Google de cada administrador; se recomienda que la tengan con verificación en dos pasos.
 
-| Capacidad | student_admin | institutional_admin | super_admin |
-|---|:-:|:-:|:-:|
-| Listar reportes y filtros | ✓ | ✓ | ✓ |
-| Leer testimonio (auditado) | ✓ | ✓ | ✓ |
-| Ver metadatos y descargar evidencias analizadas (auditado) | ✓ | ✓ | ✓ |
-| Ver datos de contacto (auditado) | ✗ | ✓ | ✓ |
-| Cambiar estado | Solo Recibido → En revisión | Todas las transiciones (atender, cerrar, reabrir) | Todas las transiciones |
-| Observación interna y mensaje a quien reportó (al cambiar el estado) | ✓ | ✓ | ✓ |
-| Revocar código de seguimiento | ✗ | ✓ | ✓ |
-| Ver historial de gestión | ✓ | ✓ | ✓ |
-| Ver auditoría | ✗ | ✗ | ✓ |
-| Autorizar correos de administradores y asignar roles | ✗ | ✗ | ✓ |
-| Desactivar administradores | ✗ | ✗ | ✓ |
-| Modificar configuración | ✗ (solo lectura) | ✗ (solo lectura) | ✓ |
-| Modificar su propio perfil o rol | ✗ | ✗ | ✗ |
+| Capacidad | Administrador (`student_admin`) | Superadministrador (`super_admin`) |
+|---|:-:|:-:|
+| Listar reportes y filtros | ✓ | ✓ |
+| Leer testimonio (auditado) | ✓ | ✓ |
+| Ver metadatos y descargar evidencias analizadas (auditado) | ✓ | ✓ |
+| Ver datos de contacto (auditado) | ✓ | ✓ |
+| Cambiar estado (En revisión ↔ Revisado) | ✓ | ✓ |
+| Observación interna y mensaje a quien reportó (al cambiar el estado) | ✓ | ✓ |
+| Revocar código de seguimiento | ✓ | ✓ |
+| Ver historial de gestión | ✓ | ✓ |
+| Ver auditoría | ✗ | ✓ |
+| Autorizar correos de administradores y asignar roles | ✗ | ✓ |
+| Desactivar administradores | ✗ | ✓ |
+| Modificar configuración | ✓ | ✓ |
+| Modificar su propio perfil o rol | ✗ | ✗ |
 
 Notas:
 - Nadie puede modificar su propio perfil (`admin_update_profile` y `admin_create_profile` lo rechazan), por lo que nadie eleva sus propios permisos.
-- Un `super_admin` sí puede crear otros `super_admin`; el brief solo restringe esto al personal institucional.
+- Un `super_admin` sí puede crear otros `super_admin`.
+- Hasta el 25/12/2026 había un tercer rol, `institutional_admin`. Sigue en el enum, pero una restricción impide asignarlo (migración 0010).
 - Ningún rol puede escribir directamente en las tablas: todas las escrituras pasan por funciones que validan y auditan.
 
 ## Alta del primer super_admin (bootstrap)

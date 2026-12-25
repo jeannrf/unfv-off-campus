@@ -22,26 +22,18 @@ export const OPEN_CATEGORIES = CATEGORIES.filter((c) => !("retired" in c && c.re
 export const OPEN_CATEGORY_VALUES = OPEN_CATEGORIES.map((c) => c.value) as [Category, ...Category[]];
 export const categoryLabel = (v: string) => CATEGORIES.find((c) => c.value === v)?.label ?? v;
 
+/** Every report starts «En revisión» and ends «Revisado»; it can be reopened. */
 export const STATUSES = [
-  { value: "RECEIVED", label: "Recibido", public: "Tu reporte llegó y está en cola para revisión." },
-  { value: "UNDER_REVIEW", label: "En revisión", public: "Alguien del equipo autorizado lo está revisando." },
-  { value: "RESOLVED", label: "Atendido", public: "El equipo atendió tu caso." },
-  { value: "CLOSED", label: "Cerrado", public: "El equipo cerró el caso. Si tienes información nueva, puedes enviar otro reporte." },
+  { value: "UNDER_REVIEW", label: "En revisión", public: "Tu reporte llegó y está en manos del equipo autorizado, que lo revisará." },
+  { value: "RESOLVED", label: "Revisado", public: "El equipo terminó de revisar tu reporte. Si tienes información nueva, puedes enviar otro." },
 ] as const;
 
 export type ReportStatus = (typeof STATUSES)[number]["value"];
 export const STATUS_VALUES = STATUSES.map((s) => s.value) as [ReportStatus, ...ReportStatus[]];
-export const statusLabel = (v: string) => STATUSES.find((s) => s.value === v)?.label ?? v;
 
-/**
- * The public progress line: received → in review → one ending. A case ends
- * either «Atendido» (handled) or «Cerrado» (nothing more could be done).
- */
-export const statusPath = (current: ReportStatus): ReportStatus[] => [
-  "RECEIVED",
-  "UNDER_REVIEW",
-  current === "CLOSED" ? "CLOSED" : "RESOLVED",
-];
+/** Retired on 2026-12-25; they only appear in the history of older reports. */
+const OLD_STATUS_LABELS: Record<string, string> = { RECEIVED: "Recibido", CLOSED: "Cerrado" };
+export const statusLabel = (v: string) => STATUSES.find((s) => s.value === v)?.label ?? OLD_STATUS_LABELS[v] ?? v;
 
 /**
  * Nobody picks a mode any more: leaving an e-mail stores the report as
@@ -53,23 +45,15 @@ export const CONTACT_FILTERS = [
 ] as const;
 export const contactLabel = (submissionType: string) => CONTACT_FILTERS.find((c) => c.value === submissionType)?.label ?? submissionType;
 
-export type AdminRole = "student_admin" | "institutional_admin" | "super_admin";
+export type AdminRole = "student_admin" | "super_admin";
 export const ROLE_LABELS: Record<AdminRole, string> = {
-  student_admin: "Equipo estudiantil",
-  institutional_admin: "Personal institucional",
+  student_admin: "Administrador",
   super_admin: "Superadministrador",
 };
 
 /** Mirror of app.transition_allowed() for the UI; the database decides. */
-export function allowedTransitions(role: AdminRole, from: ReportStatus): ReportStatus[] {
-  if (role === "student_admin") return from === "RECEIVED" ? ["UNDER_REVIEW"] : [];
-  const map: Record<ReportStatus, ReportStatus[]> = {
-    RECEIVED: ["UNDER_REVIEW", "CLOSED"],
-    UNDER_REVIEW: ["RESOLVED", "CLOSED"],
-    RESOLVED: ["CLOSED", "UNDER_REVIEW"],
-    CLOSED: ["UNDER_REVIEW"],
-  };
-  return map[from];
+export function nextStatus(from: ReportStatus): ReportStatus {
+  return from === "UNDER_REVIEW" ? "RESOLVED" : "UNDER_REVIEW";
 }
 
 export const EVIDENCE_MIME = ["image/jpeg", "image/png", "image/webp"] as const;
