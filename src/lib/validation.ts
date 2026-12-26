@@ -80,7 +80,7 @@ export const reportSchema = z
 export type ReportInput = z.input<typeof reportSchema>;
 export type ReportData = z.output<typeof reportSchema>;
 
-export const trackingSchema = z.object({ code: z.string().trim().min(10).max(40) });
+export const trackingSchema = z.object({ code: z.string().trim().min(8).max(40) });
 
 export const statusChangeSchema = z.object({
   reportId: z.uuid(),

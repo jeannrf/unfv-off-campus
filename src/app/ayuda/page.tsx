@@ -22,7 +22,7 @@ export default function AyudaPage() {
       <p>Si lo dejas vacío, tu reporte es <strong>anónimo</strong>: no te pedimos ningún dato para identificarte y sigues tu caso solo con el código privado. Ten en cuenta que tu relato, tus imágenes o una voz grabada podrían dar pistas de quién eres.</p>
 
       <h2>Tu código privado</h2>
-      <p>Al enviar, te mostramos un código de 25 caracteres <strong>una sola vez</strong>. Cópialo o guárdalo como foto. Con él consultas el estado en <Link href="/seguimiento">Consultar mi reporte</Link>. No lo guardamos en texto, así que no podemos recuperarlo si lo pierdes. Funciona hasta 365 días desde el envío, salvo que el equipo lo anule antes o el reporte se elimine al cumplirse su plazo de conservación.</p>
+      <p>Al enviar, te mostramos un código de 8 letras y números <strong>una sola vez</strong>. Cópialo o guárdalo como foto. Con él consultas el estado en <Link href="/seguimiento">Consultar mi reporte</Link>. No lo guardamos en texto, así que no podemos recuperarlo si lo pierdes. Funciona hasta 365 días desde el envío, salvo que el equipo lo anule antes o el reporte se elimine al cumplirse su plazo de conservación.</p>
 
       <h2>Los estados de un reporte</h2>
       <ul>

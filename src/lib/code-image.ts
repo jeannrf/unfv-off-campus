@@ -37,19 +37,13 @@ async function drawCode({ reference, trackingCode }: Receipt): Promise<File> {
   ctx.strokeStyle = color("ink");
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(110, 450, SIZE.width - 220, 400, 28);
+  ctx.roundRect(110, 465, SIZE.width - 220, 330, 28);
   ctx.stroke();
-  // Two groups per line, with the hyphens, so it can also be typed by hand.
-  const groups = trackingCode.split("-");
-  const lines = [groups.slice(0, 2), groups.slice(2, 4), groups.slice(4)].filter((l) => l.length);
-  lines.forEach((line, i) => {
-    const last = i === lines.length - 1;
-    text(line.join("-") + (last ? "" : "-"), 570 + i * 110, "700 88px ui-monospace, Menlo, Consolas, 'Droid Sans Mono', monospace", color("ink"));
-  });
+  text(trackingCode, 680, "700 140px ui-monospace, Menlo, Consolas, 'Droid Sans Mono', monospace", color("ink"));
 
-  text(`Reporte ${reference}`, 945, `700 46px ${sans}`, color("ink"));
-  text("Consúltalo en", 1030, `500 36px ${sans}`, color("ink-soft"));
-  text(`${window.location.host}/seguimiento`, 1082, `700 40px ${sans}`, color("ember"));
+  text(`Reporte ${reference}`, 910, `700 46px ${sans}`, color("ink"));
+  text("Consúltalo en", 1005, `500 36px ${sans}`, color("ink-soft"));
+  text(`${window.location.host}/seguimiento`, 1060, `700 40px ${sans}`, color("ember"));
   text("No compartas esta imagen: quien tenga el código", 1175, `500 34px ${sans}`, color("ink-soft"));
   text("puede ver el estado. Si lo pierdes, no se recupera.", 1220, `500 34px ${sans}`, color("ink-soft"));
 

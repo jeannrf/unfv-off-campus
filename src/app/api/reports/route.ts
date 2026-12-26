@@ -53,15 +53,15 @@ export async function POST(request: Request) {
     return jsonError(503, "El servicio no está disponible en este momento. Tu reporte no se envió.");
   }
 
-  const code = generateTrackingCode();
   const contact =
     data.submissionType === "confidential" && data.contact
       ? { type: data.contact.type, cipher: encryptContact(data.contact.value, cfg.contactKey) }
       : null;
 
-  // Retry only on the (astronomically unlikely) reference collision.
+  // Retry only when the reference or the code is already taken (very unlikely).
   for (let attempt = 0; attempt < 3; attempt++) {
     const reference = generateReference();
+    const code = generateTrackingCode();
     const { error } = await service.rpc("submit_report", {
       p_reference: reference,
       p_category: data.category,

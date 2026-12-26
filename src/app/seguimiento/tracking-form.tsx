@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FieldError, Hint, Label, Textarea } from "@/components/ui/field";
+import { FieldError, Hint, Input, Label } from "@/components/ui/field";
 import { Bone, Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/cn";
 import { STATUSES, STATUS_VALUES, statusLabel, type ReportStatus } from "@/lib/domain";
@@ -16,7 +16,7 @@ type Tracking = {
   messages: { message: string; created_at: string }[];
 };
 
-const CODE_LENGTH = 25;
+const CODE_LENGTHS = [8, 25]; // 25: codes given before 2026-12-26
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("es-PE", { dateStyle: "long", timeStyle: "short", timeZone: "America/Lima" });
 
@@ -26,7 +26,7 @@ export function TrackingForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [report, setReport] = useState<Tracking | null>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   async function lookup(e: React.FormEvent) {
@@ -35,8 +35,9 @@ export function TrackingForm() {
     setError(undefined);
     setReport(null);
     const typed = code.replace(/[\s-]/g, "").length;
-    if (typed !== CODE_LENGTH) {
-      setError(typed === 0 ? "Escribe o pega tu código privado." : `El código tiene ${CODE_LENGTH} caracteres y escribiste ${typed}. Revísalo.`);
+    const isReference = /^\s*OC-/i.test(code); // no code has its hyphen there
+    if (isReference || !CODE_LENGTHS.includes(typed)) {
+      setError(typed === 0 ? "Escribe o pega tu código privado." : isReference ? "Esa es la referencia del reporte. Escribe tu código privado, con el formato XXXX-XXXX." : `El código tiene ${CODE_LENGTHS[0]} caracteres y escribiste ${typed}. Revísalo.`);
       inputRef.current?.focus();
       return;
     }
@@ -66,26 +67,18 @@ export function TrackingForm() {
       <form onSubmit={lookup} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex-1">
           <Label htmlFor={`${uid}-code`} >Código privado</Label>
-          {/* Two rows on phones so the whole code can be checked at a glance. */}
-          <Textarea
+          <Input
             ref={inputRef}
-            rows={1}
             id={`${uid}-code`}
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\n/g, ""))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
+            onChange={(e) => setCode(e.target.value)}
             enterKeyHint="search"
             maxLength={60}
-            placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+            placeholder="XXXX-XXXX"
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            className="h-20 min-h-0 resize-none font-mono uppercase sm:h-12"
+            className="h-12 font-mono uppercase"
             aria-invalid={!!error}
             aria-describedby={`${uid}-hint ${error ? `${uid}-err` : ""}`}
           />

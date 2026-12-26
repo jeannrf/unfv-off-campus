@@ -229,8 +229,8 @@ export function ReportWizard() {
   const hasFiles = files.length > 0;
   useEffect(() => {
     if (!reviewing) return;
-    fetch("/api/reports").catch(() => {});
-    if (hasFiles) fetch("/api/evidence").catch(() => {});
+    fetch("/api/reports").catch(() => { });
+    if (hasFiles) fetch("/api/evidence").catch(() => { });
   }, [reviewing, hasFiles]);
 
   /** Brings the first problem on screen; on a phone it is often above the fold. */
@@ -546,10 +546,6 @@ export function ReportWizard() {
                 ))}
               </ul>
             )}
-            <Hint className="mt-4">Guardamos una copia y descartamos el archivo: conserva tus originales. El equipo verá y escuchará todo lo que contengan: tapa en las imágenes lo que pueda identificarte.</Hint>
-            {files.some(isAudio) && (
-              <Callout tone="warn" className="mt-4">La voz puede identificarte, a ti o a otras personas, aunque tu reporte sea anónimo. Si te preocupa, quita el audio y cuenta en la descripción lo que se escucha.</Callout>
-            )}
           </div>
         )}
 
@@ -777,16 +773,13 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
           Tu experiencia ha sido recibida.
         </h1>
         <p className="mt-3 text-[1.05rem] leading-relaxed text-ink-soft">
-          Guarda tu código privado: solo lo verás esta vez. Funciona hasta un año, salvo que el equipo lo anule antes. Vuelve a consultar de vez en cuando con él, porque ahí verás las novedades.
+          Guarda tu código privado: solo lo verás esta vez. Funciona hasta un año. Vuelve a consultar de vez en cuando con él, porque ahí verás las novedades.
         </p>
 
         <div className="mt-6 rounded-2xl border-2 border-ink bg-paper p-5">
           <p className="text-sm font-semibold text-ink-soft">Código privado</p>
-          <p className="tabular mt-1 font-mono text-[1.15rem] font-bold tracking-wide select-all sm:text-[1.3rem]" aria-label={`Código privado: ${result.trackingCode.split("").join(" ")}`}>
-            {/* Wraps between groups of five, never inside one. */}
-            {result.trackingCode.split("-").map((group, i, all) => (
-              <span key={i}><span className="whitespace-nowrap">{group}{i < all.length - 1 && "-"}</span><wbr /></span>
-            ))}
+          <p className="tabular mt-1 font-mono text-[1.9rem] font-bold tracking-wide whitespace-nowrap select-all sm:text-[2.2rem]" aria-label={`Código privado: ${result.trackingCode.split("").join(" ")}`}>
+            {result.trackingCode}
           </p>
           <p className="mt-3 text-sm text-ink-soft">Referencia del reporte: <span className="font-semibold text-ink">{result.reference}</span></p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">

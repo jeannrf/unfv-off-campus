@@ -19,23 +19,27 @@ function base32(bytes: Buffer, length: number): string {
 }
 
 /**
- * Private tracking code: 25 base32 chars = 125 bits from the CSPRNG, shown as
- * five groups of five. It is independent from the report UUID and reference.
+ * Private tracking code: 8 base32 chars = 40 bits from the CSPRNG, shown as
+ * XXXX-XXXX so it can be copied by hand (owner's decision, 2026-12-26). Guessing
+ * is stopped by the rate limit, and a leaked database does not help without the
+ * pepper. It is independent from the report UUID and reference.
  */
 export function generateTrackingCode(): string {
-  const raw = base32(randomBytes(16), 25);
-  return raw.match(/.{5}/g)!.join("-");
+  return base32(randomBytes(5), 8).match(/.{4}/g)!.join("-");
 }
 
-/** Normalises user input: uppercase, strip spaces/dashes, map look-alikes. */
+/**
+ * Normalises user input: uppercase, strip spaces/dashes, map look-alikes.
+ * Codes given before 2026-12-26 have 25 characters and still work.
+ */
 export function normalizeTrackingCode(input: string): string | null {
   const cleaned = input
     .toUpperCase()
     .replace(/[\s-]/g, "")
     .replace(/O/g, "0")
     .replace(/[IL]/g, "1");
-  if (!/^[0-9A-HJKMNP-TV-Z]{25}$/.test(cleaned)) return null;
-  return cleaned.match(/.{5}/g)!.join("-");
+  if (!/^(?:[0-9A-HJKMNP-TV-Z]{8}|[0-9A-HJKMNP-TV-Z]{25})$/.test(cleaned)) return null;
+  return cleaned.match(cleaned.length === 8 ? /.{4}/g : /.{5}/g)!.join("-");
 }
 
 /** Only this HMAC is stored. The pepper lives outside the database. */

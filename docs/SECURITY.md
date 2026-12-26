@@ -14,7 +14,7 @@ Testimonios, datos de contacto, evidencias, la identidad de quien reporta y la i
 | Escalamiento de privilegios | Roles en BD; ninguna escritura directa; nadie modifica su propio perfil; los valores del cliente no se confían. |
 | Cuenta de administrador robada | Solo se entra con Google (sesión `oauth`); contraseñas y enlaces mágicos no dan acceso. Lista de correos autorizados por el superadministrador y registro público desactivado. El segundo factor depende de la cuenta de Google de cada administrador (recomendado activarlo). Desactivación inmediata. |
 | IDOR | Los ids se validan, pero la autorización la decide la BD por rol, no por «conocer el id». Las evidencias exigen autorización; se descargan con URL firmada de 60 s o se ven en el panel a través del servidor. |
-| Adivinar códigos de seguimiento | 125 bits de entropía, HMAC con pepper, límite de 10 intentos por 10 min, respuesta 404 genérica, expiración y revocación. |
+| Adivinar códigos de seguimiento | 8 caracteres aleatorios (40 bits; con 1000 reportes, unos mil millones de intentos por acierto), HMAC con pepper, límite de 10 intentos por 10 min, respuesta 404 genérica, expiración y revocación. |
 | Abuso de formularios (spam, DoS ligero) | Límites por bucket en Postgres con HMAC diario de la IP; tamaño máximo de cuerpo; Vercel Firewall recomendado (DEPLOYMENT.md). |
 | CSRF | Endpoints públicos exigen `Origin` del mismo host; las Server Actions de Next.js verifican origen. |
 | XSS | React escapa todo el texto; no se usa `dangerouslySetInnerHTML`; CSP con nonce y `strict-dynamic`, `object-src 'none'`, `frame-ancestors 'none'`. |
