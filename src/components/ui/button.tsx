@@ -41,7 +41,7 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & Variants & { loading?: boolean }) {
   return (
     <button className={cn(buttonStyles({ variant, size }), className)} disabled={loading || props.disabled} aria-busy={loading || undefined} {...props}>
-      {loading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+      {loading && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
       {children}
     </button>
   );

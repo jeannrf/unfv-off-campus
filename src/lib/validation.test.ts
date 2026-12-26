@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { caretAfterDigits, dateTextToIso, isoToDateText, maskDate } from "./date-text";
-import { limaToday, reportSchema } from "./validation";
+import { limaToday, reportSchema, SETTING_LIMITS, settingSchema } from "./validation";
 
 const base = {
   submissionType: "anonymous",
@@ -107,5 +107,13 @@ describe("typed dates", () => {
     expect(caretAfterDigits("31/07/2025", 2)).toBe(2);
     expect(caretAfterDigits("31/07/2025", 3)).toBe(4);
     expect(caretAfterDigits("31/07/2025", 0)).toBe(0);
+  });
+});
+
+describe("settingSchema", () => {
+  it.each(Object.entries(SETTING_LIMITS))("keeps %s inside its range", (key, { min, max }) => {
+    const ok = (value: string) => settingSchema.safeParse({ key, value }).success;
+    expect([ok(String(min)), ok(String(max))]).toEqual([true, true]);
+    expect([ok(String(min - 1)), ok(String(max + 1)), ok(""), ok("abc"), ok(`${min}.5`)]).toEqual([false, false, false, false, false]);
   });
 });

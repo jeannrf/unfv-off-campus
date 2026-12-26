@@ -49,7 +49,7 @@ describe("cleanEvidence", () => {
       expect(width * height).toBeLessThanOrEqual(16_100_000);
       expect(orientation === 1 ? height / width : width / height).toBeCloseTo(6, 1);
     }
-  });
+  }, 20_000); // two 24 MP pictures: over the default 5 s on a busy machine
 
   it("rejects PDF, HTML, scripts and executables", async () => {
     for (const bytes of ["%PDF-1.4\n%%EOF", "<html><script>alert(1)</script></html>", "#!/bin/sh\nrm -rf /", "<svg xmlns='http://www.w3.org/2000/svg'/>", `MZ${"\0".repeat(200)}`]) {

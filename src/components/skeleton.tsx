@@ -15,9 +15,9 @@ export function Skeleton({ children, className, label = "Cargando…" }: { child
   );
 }
 
-export function TitleBone({ aside }: { aside?: boolean }) {
+export function TitleBone({ aside, className }: { aside?: boolean; className?: string }) {
   return (
-    <div className="mb-8 flex items-end justify-between gap-4">
+    <div className={cn("mb-8 flex items-end justify-between gap-4", className)}>
       <Bone className="h-10 w-56 rounded-xl sm:h-12" />
       {aside && <Bone className="w-28" />}
     </div>

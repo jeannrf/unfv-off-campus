@@ -47,7 +47,7 @@ export function MobileMenu() {
       <div
         id={panelId}
         className={cn(
-          "absolute top-full right-0 z-20 mt-2 w-60 origin-top-right rounded-2xl bg-paper p-2 text-ink shadow-[0_18px_40px_-12px_rgb(60_20_5/0.45)] transition-[opacity,translate,scale,visibility] motion-reduce:transition-none",
+          "on-paper absolute top-full right-0 z-20 mt-2 w-60 origin-top-right rounded-2xl bg-paper p-2 text-ink shadow-[0_18px_40px_-12px_rgb(60_20_5/0.45)] transition-[opacity,translate,scale,visibility] motion-reduce:transition-none",
           open ? "visible scale-100 opacity-100 duration-300 ease-out-expo" : "invisible -translate-y-2 scale-90 opacity-0 duration-150 ease-in",
         )}
       >

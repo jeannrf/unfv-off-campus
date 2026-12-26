@@ -13,10 +13,10 @@ const ITEMS: { href: string; label: string; icon: typeof FileText; roles?: Admin
   { href: "/admin/reports", label: "Reportes", icon: FileText },
   { href: "/admin/users", label: "Administradores", icon: Users, roles: ["super_admin"] },
   { href: "/admin/audit", label: "Historial de cambios", icon: ScrollText, roles: ["super_admin"] },
-  { href: "/admin/settings", label: "Configuración", icon: Settings },
+  { href: "/admin/settings", label: "Configuración", icon: Settings, roles: ["super_admin"] },
 ];
 
-function Links({ role, onNavigate, right }: { role: AdminRole; onNavigate?: () => void; right?: boolean }) {
+function Links({ role, right }: { role: AdminRole; right?: boolean }) {
   const path = usePathname();
   return (
     <>
@@ -26,7 +26,6 @@ function Links({ role, onNavigate, right }: { role: AdminRole; onNavigate?: () =
           <Link
             key={href}
             href={href}
-            onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-2.5 rounded-xl px-3 py-3 text-[1rem] font-semibold no-underline transition-colors lg:py-2.5 lg:text-[0.95rem]",
@@ -49,6 +48,13 @@ function Links({ role, onNavigate, right }: { role: AdminRole; onNavigate?: () =
  */
 export function AdminNav({ role, who, signOut }: { role: AdminRole; who: string; signOut: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  // The menu outlives the page, so the back button must close it as well.
+  const path = usePathname();
+  const [seenPath, setSeenPath] = useState(path);
+  if (path !== seenPath) {
+    setSeenPath(path);
+    setOpen(false);
+  }
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -82,8 +88,14 @@ export function AdminNav({ role, who, signOut }: { role: AdminRole; who: string;
   return (
     <>
       {/* Mobile */}
-      <div ref={rootRef} className="lg:hidden">
-        <div className="flex h-16 items-center justify-between px-4">
+      <div
+        ref={rootRef}
+        className="relative lg:hidden"
+        // Any link closes it, the logo included; so does tabbing out of it.
+        onClick={(e) => (e.target as Element).closest("a") && setOpen(false)}
+        onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+      >
+        <div className="field-flat flex h-16 items-center justify-between px-4">
           <Wordmark href="/admin/dashboard" />
           <button
             ref={buttonRef}
@@ -97,14 +109,22 @@ export function AdminNav({ role, who, signOut }: { role: AdminRole; who: string;
             {open ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
           </button>
         </div>
-        {open && (
-          <div id={panelId} className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-white/20 px-4 pt-3 pb-5">
-            <nav aria-label="Panel administrativo" className="flex flex-col gap-1">
-              <Links role={role} onNavigate={() => setOpen(false)} right />
-            </nav>
-            <div className="mt-4 border-t border-white/20 pt-4">{account(true)}</div>
-          </div>
-        )}
+        {/* Out of flow, so it covers the page instead of pushing it down. It
+            slides out from behind the bar, and stays mounted to slide back;
+            `invisible` keeps it away from taps, the keyboard and screen readers
+            while closed. */}
+        <div
+          id={panelId}
+          className={cn(
+            "field-flat absolute inset-x-0 top-full -z-10 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-b-2xl border-t border-white/20 px-4 pt-3 pb-5 shadow-[0_18px_40px_-12px_rgb(60_20_5/0.45)] transition-[translate,visibility] motion-reduce:transition-none",
+            open ? "visible translate-y-0 duration-400 ease-out-expo" : "invisible -translate-y-full duration-200 ease-in",
+          )}
+        >
+          <nav aria-label="Panel administrativo" className="flex flex-col gap-1">
+            <Links role={role} right />
+          </nav>
+          <div className="mt-4 border-t border-white/20 pt-4">{account(true)}</div>
+        </div>
       </div>
 
       {/* Desktop */}

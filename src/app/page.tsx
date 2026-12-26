@@ -41,7 +41,7 @@ export default function Home() {
             <div className="relative mx-auto max-w-[44rem]">
               <SparkCluster className="absolute -top-9 -right-2 z-10 w-16 sm:-top-12 sm:-right-10 sm:w-24" />
 
-              <div className="note paper anim-land px-6 pt-10 pb-9 sm:px-12 sm:pt-14 sm:pb-12 [--tilt:-1.2deg]" style={{ transform: "rotate(-1.2deg)" }}>
+              <div className="note paper on-paper anim-land px-6 pt-10 pb-9 sm:px-12 sm:pt-14 sm:pb-12 [--tilt:-1.2deg]" style={{ transform: "rotate(-1.2deg)" }}>
                 <h1 id="hero-title" className="text-[2.65rem] leading-[0.98] font-extrabold text-ink sm:text-[4.1rem] [font-variation-settings:'opsz'_96]">
                   Lo que el campus no&nbsp;cuenta.
                 </h1>
@@ -49,7 +49,7 @@ export default function Home() {
                   Un espacio confidencial para compartir experiencias, visibilizar situaciones y hacer que las voces de la comunidad villarrealina sean escuchadas.
                 </p>
                 <div className="relative z-10 mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <ButtonLink href="/reportar" prefetch size="lg" className="group">
+                  <ButtonLink href="/reportar" size="lg" className="group">
                     Compartir mi experiencia
                     <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                   </ButtonLink>
@@ -109,7 +109,7 @@ export default function Home() {
               {[
                 { n: "1", t: "Cuenta lo que pasó", b: "Qué ocurrió, dónde y cuándo. No hace falta nombrar a nadie." },
                 { n: "2", t: "Suma lo que quieras", b: "Fotos, capturas o audios que lo respalden, y un correo si quieres que te escriban. Todo es opcional." },
-                { n: "3", t: "Guarda tu código", b: "Te mostramos un código privado una sola vez. Con él consultas el estado de tu reporte cuando quieras." },
+                { n: "3", t: "Guarda tu código", b: "Te mostramos un código privado una sola vez. Con él consultas el estado de tu reporte hasta por un año." },
               ].map((s, i) => (
                 <li key={s.n} className="relative">
                   <div className="flex justify-center">
@@ -179,7 +179,7 @@ export default function Home() {
             </p>
           </div>
           <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:justify-center">
-            <ButtonLink href="/reportar" prefetch variant="light" size="lg">
+            <ButtonLink href="/reportar" variant="light" size="lg">
               Compartir mi experiencia <ArrowRight className="size-5" aria-hidden="true" />
             </ButtonLink>
             <ButtonLink href="/seguimiento" variant="outline-light" size="lg">

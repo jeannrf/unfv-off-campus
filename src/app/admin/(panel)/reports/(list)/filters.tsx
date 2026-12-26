@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { FieldError, Input, Label, Select } from "@/components/ui/field";
 import { dateTextToIso, isRealDate, isoToDateText } from "@/lib/date-text";
-import { CONTACT_FILTERS, STATUSES } from "@/lib/domain";
+import { CONTACT_FILTERS, LATE_FILTER, STATUSES } from "@/lib/domain";
 
 export type Filters = { q: string; status: string; category: string; type: string; from: string; to: string };
 
@@ -110,6 +110,7 @@ export function ReportFilters({ applied, active, categories }: {
             <Select id="status" value={form.status} onChange={(e) => change({ status: e.target.value })} className="h-11">
               <option value="">Todos</option>
               {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              <option value={LATE_FILTER}>Atrasados</option>
             </Select>
           </div>
           <div>
@@ -140,7 +141,7 @@ export function ReportFilters({ applied, active, categories }: {
             <Button type="button" variant="outline" disabled={empty} onClick={() => change(NONE)} className="w-full sm:w-auto">
               <X className="size-4" aria-hidden="true" /> Borrar filtros
             </Button>
-            {pending && <span className="inline-flex items-center gap-2 text-sm text-ink-soft"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Buscando…</span>}
+            {pending && <span className="inline-flex items-center gap-2 text-sm text-ink-soft"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Buscando…</span>}
           </div>
         </form>
       </div>

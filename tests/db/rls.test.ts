@@ -1,7 +1,8 @@
 // Authorization tests against the real migrations (see tests/db/apply.ts).
 // They prove that visitors and unauthorized users cannot read or alter data.
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { closeDb, createAdmin, createUser, hash, root, run, submitReport } from "./helpers";
+import { closeDb, createAdmin, createUser, db, hash, root, run, submitReport } from "./helpers";
 
 let student: string;
 let reviewer: string;
@@ -42,6 +43,10 @@ describe("visitors (anon key)", () => {
       run({ kind: "anon" }, `insert into public.reports (reference, category, description, submission_type)
                              values ('OC-AAAAAA', 'other', repeat('x', 40), 'anonymous')`),
     ).rejects.toThrow(deny);
+  });
+
+  it("cannot pause the intake", async () => {
+    await expect(run({ kind: "anon" }, "select public.admin_set_intake(false, '')")).rejects.toThrow(deny);
   });
 
   it("cannot call server-only functions with the public key", async () => {
@@ -138,9 +143,12 @@ describe("student_admin", () => {
     expect(await root("select 1 from public.access_audit where admin_id = $1 and action = 'contact.view'", [student])).toHaveLength(1);
   });
 
-  it("can change settings and revoke a tracking code", async () => {
-    const [{ value }] = await root<{ value: number }>("select value from public.app_settings where key = 'evidence_max_files'");
-    await run(me(), "select public.admin_update_setting('evidence_max_files', $1)", [value]);
+  it("cannot change settings", async () => {
+    await expect(run(me(), "select public.admin_update_setting('review_days', 7)")).rejects.toThrow(deny);
+    await expect(run(me(), "select public.admin_set_intake(false, '')")).rejects.toThrow(deny);
+  });
+
+  it("can revoke a tracking code", async () => {
     const id = await submitReport({ token: "tok-student-revoke" });
     await run(me(), "select public.admin_revoke_tracking($1)", [id]);
     expect(await root("select 1 from public.report_tracking where report_id = $1 and revoked_at is not null", [id])).toHaveLength(1);
@@ -159,6 +167,16 @@ describe("student_admin", () => {
     for (const to of ["CLOSED", "RECEIVED"]) {
       await expect(run(me(), "select public.admin_change_status($1, $2)", [confReport, to])).rejects.toThrow(deny);
     }
+  });
+
+  it("can message the reporter after the review, without changing the status", async () => {
+    const id = await submitReport({ token: "tok-message" });
+    await run(me(), "select public.admin_change_status($1, 'RESOLVED')", [id]);
+    await run(me(), "select public.admin_add_note($1, 'follow_up', null, 'Se tomaron medidas.')", [id]);
+    const [{ t }] = await run<{ t: { status: string; messages: { message: string }[] } }>({ kind: "service" }, "select public.tracking_status($1) as t", [hash("tok-message")]);
+    expect(t.status).toBe("RESOLVED");
+    expect(t.messages.map((m) => m.message)).toEqual(["Recibimos tu reporte.", "Se tomaron medidas."]);
+    expect(await root("select 1 from public.access_audit where report_id = $1 and action = 'report.note'", [id])).toHaveLength(1);
   });
 
   it("the removed statuses and referral no longer exist", async () => {
@@ -223,8 +241,81 @@ describe("super_admin", () => {
     expect(await run({ kind: "user", id: otherSuper }, "select id from public.reports")).toHaveLength(0);
   });
 
+  it.each([
+    ["review_days", 1, 90],
+    ["retention_closed_days", 90, 3650],
+  ])("keeps %s between %i and %i", async (key, min, max) => {
+    const set = (v: number) => run(me(), "select public.admin_update_setting($1, $2)", [key, v]);
+    const [{ value }] = await root<{ value: number }>("select value from public.app_settings where key = $1", [key]);
+    await expect(set(min - 1)).rejects.toThrow(/value out of range/);
+    await expect(set(max + 1)).rejects.toThrow(/value out of range/);
+    await set(min);
+    await set(max);
+    await set(value); // other tests rely on the default
+  });
+
+  it("cannot change the fixed technical settings", async () => {
+    for (const key of ["evidence_max_files", "evidence_max_mb", "evidence_upload_window_minutes", "tracking_token_days", "intake_open"]) {
+      await expect(run(me(), "select public.admin_update_setting($1, 1)", [key])).rejects.toThrow(/unknown setting/);
+    }
+  });
+
+  it("can pause and reopen the intake, and it is audited", async () => {
+    const read = async () => Object.fromEntries((await root<{ key: string; value: unknown }>("select key, value from public.app_settings where key like 'intake_%'")).map((r) => [r.key, r.value]));
+    await run(me(), "select public.admin_set_intake(false, '  Volvemos en marzo.  ')");
+    expect(await read()).toEqual({ intake_open: false, intake_message: "Volvemos en marzo." });
+    await expect(run(me(), "select public.admin_set_intake(true, repeat('x', 301))")).rejects.toThrow(/value out of range/);
+    await run(me(), "select public.admin_set_intake(true, '')");
+    await run(me(), "select public.admin_set_intake(true, '')"); // no change, no entry
+    expect(await read()).toEqual({ intake_open: true, intake_message: "" });
+    expect(await root("select 1 from public.access_audit where admin_id = $1 and metadata ->> 'key' = 'intake_open'", [superAdmin])).toHaveLength(2);
+  });
+
   it("cannot delete audit rows", async () => {
     await expect(run(me(), "delete from public.access_audit")).rejects.toThrow(deny);
+  });
+});
+
+describe("what each key can reach", () => {
+  // Fails when a new function is left open by mistake.
+  const callable = (role: string) => root<{ name: string }>(
+    `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege($1, p.oid, 'execute') order by 1`, [role]);
+
+  it("visitors run nothing, and signed-in users only the admin functions", async () => {
+    expect(await callable("anon")).toEqual([]);
+    expect((await callable("authenticated")).filter((f) => !f.name.startsWith("admin_"))).toEqual([]);
+  });
+
+  it("what the reporter wrote is never read without a trace", async () => {
+    for (const column of ["description", "involved_parties", "category_detail", "location", "incident_date", "faculty"]) {
+      await expect(run({ kind: "user", id: superAdmin }, `select ${column} from public.reports`)).rejects.toThrow(deny);
+    }
+    const [{ r }] = await run<{ r: { location: string } }>({ kind: "user", id: superAdmin }, "select public.admin_get_report($1) as r", [anonReport]);
+    expect(r.location).toBe("Aula 204");
+  });
+
+  it("two super admins cannot deactivate each other at once", async () => {
+    const ids = [await createAdmin("race-a@test.invalid", "super_admin"), await createAdmin("race-b@test.invalid", "super_admin")];
+    const [a, b] = [await db().connect(), await db().connect()];
+    const off = "select public.admin_update_profile($1, 'super_admin', false)";
+    try {
+      for (const [i, c] of [a, b].entries()) {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ids[i], amr: [{ method: "oauth" }] })]);
+      }
+      await a.query(off, [ids[1]]); // not committed yet: the second one must wait
+      const second = b.query(off, [ids[0]]).then(() => "done", (e: Error) => e.message);
+      await new Promise((r) => setTimeout(r, 300));
+      await a.query("commit");
+      expect(await second).toBe("forbidden");
+    } finally {
+      await a.query("rollback");
+      await b.query("rollback");
+      a.release();
+      b.release();
+    }
   });
 });
 
@@ -346,10 +437,38 @@ describe("retention", () => {
       [resolved, recent, "d".repeat(64)],
     );
 
+    const audits = async () => (await root("select 1 from public.access_audit where action = 'retention.purge'")).length;
+    const before = await audits();
     expect((await purge()).map((r) => r.storage_path)).toEqual(["q/ret-old.png"]);
+    expect(await audits()).toBe(before + 1);
+    // Still pending until Storage confirms, and nothing else is recorded.
+    expect((await purge()).map((r) => r.storage_path)).toEqual(["q/ret-old.png"]);
+    await run({ kind: "service" }, "select public.evidence_purged($1)", [["q/ret-old.png"]]);
+    expect(await purge()).toEqual([]);
+    expect(await audits()).toBe(before + 1);
     const left = await root<{ id: string }>("select id from public.reports where id = any($1::uuid[])", [[resolved, closed, recent, received, open]]);
     expect(left.map((r) => r.id).sort()).toEqual([recent, received, open].sort());
     expect(await root("select 1 from public.report_history where report_id = $1", [resolved])).toHaveLength(0);
+  });
+
+  // The very SQL a developer copies from docs/PRIVACY.md.
+  it("the documented deletion on request works", async () => {
+    const [contactOnly, whole] = [...readFileSync("docs/PRIVACY.md", "utf8").matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]);
+    const id = await submitReport({ token: "tok-erase", type: "confidential", contact: "erase" });
+    const [{ reference }] = await root<{ reference: string }>("select reference from public.reports where id = $1", [id]);
+    const total = async () => (await root("select 1 from public.reports")).length;
+    const before = await total();
+    await root("insert into public.evidence (report_id, storage_path, original_filename, mime_type, file_size, sha256) values ($1, 'q/erase.png', 'a.png', 'image/png', 10, $2)", [id, "e".repeat(64)]);
+
+    await db().query(contactOnly.replaceAll("OC-XXXXXX", reference));
+    expect(await root("select 1 from public.report_contacts where report_id = $1", [id])).toHaveLength(0);
+    expect(await root("select submission_type from public.reports where id = $1", [id])).toEqual([{ submission_type: "anonymous" }]);
+
+    await db().query(whole.replaceAll("OC-XXXXXX", reference));
+    expect(await total()).toBe(before - 1);
+    expect(await root("select 1 from public.evidence where report_id = $1", [id])).toHaveLength(0);
+    expect((await purge()).map((r) => r.storage_path)).toEqual(["q/erase.png"]);
+    await run({ kind: "service" }, "select public.evidence_purged($1)", [["q/erase.png"]]);
   });
 
   it("can only be run by the server", async () => {

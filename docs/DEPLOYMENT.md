@@ -3,7 +3,7 @@
 ## 1. Supabase
 
 1. Crea un proyecto en Supabase (región cercana, por ejemplo `sa-east-1`). `regions` en `vercel.json` debe ser la región de Vercel más próxima a esa base de datos: hoy está en `us-west-2` (Oregón) y por eso es `pdx1`. Si están lejos, cada consulta suma unos 70 ms.
-2. Aplica las migraciones en orden: `npx supabase link --project-ref <ref> && npx supabase db push` (o pega los archivos de `supabase/migrations/` en el SQL Editor).
+2. Aplica las migraciones en orden: `npx supabase link --project-ref <ref> && npx supabase db push` (o pega los archivos de `supabase/migrations/` en el SQL Editor). En cada actualización, aplica primero las migraciones nuevas y despliega después el código: sin la 0015, la tarea de retención falla. Nunca repitas una migración antigua suelta (ver [DATABASE.md](DATABASE.md#aplicar-migraciones)).
 3. **Authentication → Sign In / Providers → User Signups**: desactiva el registro público (*Allow new users to sign up* = off).
 4. **Google Cloud Console** (console.cloud.google.com): crea un proyecto, configura la pantalla de consentimiento OAuth (tipo *External*) y crea un *OAuth client ID* de tipo *Web application* con:
    - *Authorized JavaScript origins*: `http://localhost:3000` y tu dominio de producción.
@@ -30,7 +30,7 @@ Guarda `CONTACT_ENCRYPTION_KEY` y `TRACKING_TOKEN_PEPPER` también en un gestor 
 1. Importa el repositorio en Vercel (framework Next.js, Node 24+).
 2. Carga las variables en *Settings → Environment Variables* (Production y Preview; usa un proyecto de Supabase distinto para Preview).
 3. Tareas programadas: `vercel.json` las declara con Vercel Schedules y se activan al desplegar en producción. Define `CRON_SECRET` antes de desplegar; Vercel lo envía como `Authorization: Bearer …`. Si ya usabas un cron externo, desactívalo.
-   - `retention` (`GET /api/cron/retention`): diario, 08:00 UTC (3:00 en Lima).
+   - `retention` (`GET /api/cron/retention`): diario, 08:00 UTC (3:00 en Lima). Tras desplegar, comprueba en Vercel que la tarea exista y responda `200`: si no se ejecuta, ningún reporte vencido se elimina, y `/privacidad` promete que sí.
 4. Recomendado: en Vercel Firewall, agrega límites de tasa para `/api/*` además del limitador propio.
 
 ## 4. Primer administrador

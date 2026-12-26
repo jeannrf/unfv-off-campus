@@ -1,3 +1,5 @@
+import { limaToday } from "@/lib/validation";
+
 // Plain HTML charts, one series each: a single ember color, no legend, values
 // as text in ink. Hover shows the exact value; the lists double as the table view.
 
@@ -27,12 +29,9 @@ export function BarList({ rows, label }: { rows: { label: string; value: number 
 export function WeekColumns({ weeks }: { weeks: { week: string; count: number }[] }) {
   // Always show the last 12 weeks, filling empty ones with 0.
   const map = new Map(weeks.map((w) => [w.week, w.count]));
-  const monday = (d: Date) => {
-    const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-    x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
-    return x;
-  };
-  const start = monday(new Date());
+  // Monday of the current week in Lima, as admin_dashboard_stats() groups them.
+  const start = new Date(`${limaToday()}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
   const series = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(start);
     d.setUTCDate(d.getUTCDate() - (11 - i) * 7);
@@ -43,7 +42,7 @@ export function WeekColumns({ weeks }: { weeks: { week: string; count: number }[
 
   return (
     <div>
-      <div className="flex h-44 items-end gap-[2px] border-b border-ink/20" role="list" aria-label="Reportes recibidos por semana">
+      <div className="flex items-end gap-[2px] border-b border-ink/20" style={{ height: "9rem" }} role="list" aria-label="Reportes recibidos por semana">
         {series.map((s) => (
           <div key={s.key} role="listitem" className="group relative flex h-full flex-1 flex-col justify-end pt-5" aria-label={`Semana del ${s.label}: ${s.count}`}>
             {/* The value is always written: touch screens have no hover. */}

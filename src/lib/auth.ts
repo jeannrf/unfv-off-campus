@@ -76,7 +76,7 @@ export function adminErrorMessage(error: { code?: string; message?: string } | n
   if (!error) return "Ocurrió un error inesperado.";
   if (error.code === "42501") {
     if (error.message?.includes("own profile")) return "No puedes modificar tu propio perfil.";
-    if (error.message?.includes("transition")) return "Ese cambio de estado no está permitido para tu rol.";
+    if (error.message?.includes("transition")) return "El estado ya había cambiado. Recarga la página para ver el actual.";
     if (error.message?.includes("quarantined")) return "El archivo no está disponible.";
     return "No tienes permiso para esta acción.";
   }

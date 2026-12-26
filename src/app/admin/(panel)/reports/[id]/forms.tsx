@@ -1,14 +1,20 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Eye, Loader2 } from "lucide-react";
+import { ChevronDown, Eye, Loader2 } from "lucide-react";
+import { StatusBadge } from "@/components/admin-ui";
 import { Button } from "@/components/ui/button";
 import { Callout, FieldError, Hint, Label, Textarea } from "@/components/ui/field";
 import { submitKeepingValues } from "@/lib/keep-values";
+import { safely } from "@/lib/safely";
 import { nextStatus, type ReportStatus } from "@/lib/domain";
 import {
-  changeStatusAction, revealContactAction, revokeTrackingAction, type ActionState,
+  changeStatusAction, revealContactAction, revokeTrackingAction, sendMessageAction, type ActionState,
 } from "../../../actions";
+
+const changeStatus = safely(changeStatusAction);
+const sendMessage = safely(sendMessageAction);
+const revokeTracking = safely(revokeTrackingAction);
 
 function Result({ state }: { state: ActionState }) {
   if (!state.message) return null;
@@ -16,29 +22,62 @@ function Result({ state }: { state: ActionState }) {
 }
 
 export function StatusForm({ reportId, status }: { reportId: string; status: ReportStatus }) {
-  const [state, action, pending] = useActionState(changeStatusAction, {});
+  const [state, action, pending] = useActionState(changeStatus, {});
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
   const next = nextStatus(status);
   return (
-    <form ref={formRef} onSubmit={submitKeepingValues(action)} className="space-y-4">
+    <form ref={formRef} onSubmit={submitKeepingValues(action)} className="-mt-2 space-y-3">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <StatusBadge status={status} />
+        <span role="status" className="text-sm font-semibold text-ok">{state.ok && !pending && state.message}</span>
+      </p>
       <input type="hidden" name="reportId" value={reportId} />
       <input type="hidden" name="newStatus" value={next} />
+      <details className="group">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-ink-soft [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /> Agregar nota interna (opcional)
+        </summary>
+        <Label htmlFor="st-note" className="sr-only">Nota interna</Label>
+        <Textarea id="st-note" name="internalNote" rows={3} maxLength={4000} className="mt-1 min-h-24" />
+        <Hint>Solo la ven administradores. Se guarda al cambiar el estado. No copies aquí el testimonio ni datos que identifiquen a alguien.</Hint>
+        <FieldError message={state.fields?.internalNote} />
+      </details>
+      <Button type="submit" loading={pending} className="w-full sm:w-auto">{next === "RESOLVED" ? "Marcar como revisado" : "Volver a «En revisión»"}</Button>
+      {!state.ok && <Result state={state} />}
+    </form>
+  );
+}
+
+export function MessageForm({ reportId }: { reportId: string }) {
+  const [state, action, pending] = useActionState(sendMessage, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
+  return (
+    <form
+      ref={formRef}
+      onSubmit={(e) => {
+        const text = String(new FormData(e.currentTarget).get("publicMessage") ?? "").trim();
+        if (pending || (text && !window.confirm("Quien reportó podrá leer este mensaje y no se puede editar ni borrar. ¿Enviar?"))) e.preventDefault();
+        submitKeepingValues(action)(e);
+      }}
+      className="space-y-3"
+    >
+      <input type="hidden" name="reportId" value={reportId} />
       <div>
-        <Label htmlFor="st-note">Observación interna <span className="font-normal text-ink-soft">(opcional)</span></Label>
-        <Textarea id="st-note" name="internalNote" rows={3} maxLength={4000} className="min-h-24" />
-        <Hint>Solo la ven administradores.</Hint>
-      </div>
-      <div>
-        <Label htmlFor="st-pub">Mensaje para quien reportó <span className="font-normal text-ink-soft">(opcional)</span></Label>
-        <Textarea id="st-pub" name="publicMessage" rows={2} maxLength={600} className="min-h-20" />
-        <Hint>Aparece en /seguimiento. No incluyas datos personales ni nombres.</Hint>
+        <Label htmlFor="msg-pub">Nuevo mensaje</Label>
+        <Textarea id="msg-pub" name="publicMessage" rows={3} maxLength={600} required className="min-h-24" />
         <FieldError message={state.fields?.publicMessage} />
       </div>
-      <Button type="submit" loading={pending} className="w-full sm:w-auto">{next === "RESOLVED" ? "Marcar como revisado" : "Volver a «En revisión»"}</Button>
-      <Result state={state} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button type="submit" loading={pending} className="w-full sm:w-auto">Enviar mensaje</Button>
+        <span role="status" className="text-sm font-semibold text-ok">{state.ok && !pending && state.message}</span>
+      </div>
+      {!state.ok && <Result state={state} />}
     </form>
   );
 }
@@ -48,8 +87,12 @@ export function ContactReveal({ reportId }: { reportId: string }) {
   async function reveal() {
     if (!window.confirm("Ver el contacto queda registrado en el historial de cambios. ¿Continuar?")) return;
     setState({ loading: true });
-    const r = await revealContactAction(reportId);
-    setState(r.ok ? { value: r.value, type: r.type } : { error: r.message });
+    try {
+      const r = await revealContactAction(reportId);
+      setState(r.ok ? { value: r.value, type: r.type } : { error: r.message });
+    } catch {
+      setState({ error: "No se pudo cargar. Revisa tu conexión e inténtalo otra vez." });
+    }
   }
   if (state.value) {
     const label = state.type === "email" ? "Correo" : state.type === "phone" ? "Teléfono" : "Contacto";
@@ -58,7 +101,7 @@ export function ContactReveal({ reportId }: { reportId: string }) {
   return (
     <div>
       <Button type="button" variant="outline" size="sm" onClick={reveal} disabled={state.loading}>
-        {state.loading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />} Mostrar contacto
+        {state.loading ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />} Mostrar contacto
       </Button>
       <FieldError message={state.error} />
     </div>
@@ -66,7 +109,7 @@ export function ContactReveal({ reportId }: { reportId: string }) {
 }
 
 export function RevokeForm({ reportId }: { reportId: string }) {
-  const [state, action, pending] = useActionState(revokeTrackingAction, {});
+  const [state, action, pending] = useActionState(revokeTracking, {});
   return (
     <form
       action={action}

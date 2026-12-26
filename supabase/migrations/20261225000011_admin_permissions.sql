@@ -4,7 +4,8 @@
 -- student_admin can now also read contact e-mails (still audited), revoke
 -- tracking codes and change settings. Accounts, roles and the change history,
 -- which is how administrators are supervised, stay with super_admin.
--- Only the role list changes in each function. Safe to run twice.
+-- Only the role list changes in each function.
+-- Do not run it again once 0014 is applied: it would undo it.
 
 create or replace function public.admin_get_contact(p_report_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$

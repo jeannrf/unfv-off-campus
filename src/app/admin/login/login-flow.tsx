@@ -29,7 +29,7 @@ export function LoginFlow({ error }: { error?: string }) {
   async function signIn() {
     const supabase = createBrowserSupabase();
     if (!supabase) {
-      setMessage("La plataforma todavía no está conectada a Supabase.");
+      setMessage("El inicio de sesión todavía no está disponible.");
       return;
     }
     setPending(true);

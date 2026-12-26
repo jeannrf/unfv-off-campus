@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AudioLines, ArrowLeft, ChevronDown, FileText, ImageIcon, ShieldAlert } from "lucide-react";
-import { Panel, StatusBadge, fmtDate } from "@/components/admin-ui";
+import { Panel, fmtDate } from "@/components/admin-ui";
 import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
 import { categoryLabel, statusLabel, type ReportStatus } from "@/lib/domain";
-import { EvidenceDownload, EvidenceViewer } from "./evidence-viewer";
-import { ContactReveal, RevokeForm, StatusForm } from "./forms";
+import { EvidenceDownload, EvidenceGallery, EvidenceViewButton } from "./evidence-viewer";
+import { ContactReveal, MessageForm, RevokeForm, StatusForm } from "./forms";
 
 export const metadata: Metadata = { title: "Detalle del reporte" };
 
@@ -23,7 +23,7 @@ type History = {
 };
 
 const ACTION_LABEL: Record<string, string> = {
-  status_change: "Cambio de estado", internal_note: "Nota interna", follow_up: "Seguimiento", referral: "Derivación",
+  status_change: "Cambio de estado", internal_note: "Nota interna", follow_up: "Mensaje enviado", referral: "Derivación",
 };
 const SCAN_LABEL: Record<string, string> = {
   pending: "Sin revisar: se subió antes del cambio de sistema", infected: "Bloqueado: no pasó el análisis", error: "Sin revisar",
@@ -46,7 +46,7 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
 
   // admin_get_report checks role + Google session and writes the "report.view" audit row.
   // Together, not one after the other: the page is ready in half the time.
-  const [{ data, error }, { data: ev }, { data: hist }] = await Promise.all([
+  const [{ data, error }, { data: ev, error: evError }, { data: hist, error: histError }] = await Promise.all([
     admin.supabase.rpc("admin_get_report", { p_report_id: id }),
     admin.supabase.from("evidence").select("id, mime_type, file_size, scan_status, created_at").eq("report_id", id).order("original_filename").order("created_at"),
     admin.supabase.from("report_history").select("id, admin_id, action, previous_status, new_status, internal_note, public_message, referred_to, created_at").eq("report_id", id).order("created_at", { ascending: false }),
@@ -55,7 +55,9 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
   if (!data) notFound();
   const r = data as Report;
 
-  const evidence = (ev ?? []) as Evidence[];
+  const evidence = numbered((ev ?? []) as Evidence[]).map((e) => ({ ...e, audio: e.mime_type.startsWith("audio/") }));
+  // Old PDFs can only be downloaded.
+  const viewable = evidence.filter((e) => e.scan_status === "clean" && e.mime_type !== "application/pdf").map(({ id, label, audio }) => ({ id, label, audio }));
   const history = (hist ?? []) as History[];
 
   return (
@@ -92,28 +94,32 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
           </Panel>
 
           <Panel title="Evidencias">
-            {evidence.length === 0 ? (
+            {evError ? (
+              <Callout tone="bad">No se pudieron cargar las evidencias. Recarga la página.</Callout>
+            ) : evidence.length === 0 ? (
               <p className="text-sm text-ink-soft">Sin archivos adjuntos.</p>
             ) : (
-              <ul className="divide-y divide-crease">
-                {numbered(evidence).map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-                    <e.icon className="size-5 shrink-0 text-ember" aria-hidden="true" />
-                    <div className="min-w-0 flex-1 leading-tight">
-                      <p className="font-medium">{e.label}</p>
-                      <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB{e.scan_status !== "clean" && ` · ${SCAN_LABEL[e.scan_status]}`}</p>
-                    </div>
-                    {e.scan_status === "clean" ? (
-                      <div className="flex shrink-0 items-center gap-2">
-                        <EvidenceDownload id={e.id} label={e.label} />
-                        {e.mime_type !== "application/pdf" && <EvidenceViewer id={e.id} label={e.label} audio={e.mime_type.startsWith("audio/")} />}
+              <EvidenceGallery items={viewable}>
+                <ul className="divide-y divide-crease">
+                  {evidence.map((e) => (
+                    <li key={e.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                      <e.icon className="size-5 shrink-0 text-ember" aria-hidden="true" />
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <p className="font-medium">{e.label}</p>
+                        <p className="text-sm text-ink-soft">{(e.file_size / 1048576).toFixed(2)} MB{e.scan_status !== "clean" && ` · ${SCAN_LABEL[e.scan_status]}`}</p>
                       </div>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-sm text-warn"><ShieldAlert className="size-4" aria-hidden="true" /> No disponible</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                      {e.scan_status === "clean" ? (
+                        <div className="flex shrink-0 items-center gap-2">
+                          <EvidenceDownload id={e.id} label={e.label} />
+                          {e.mime_type !== "application/pdf" && <EvidenceViewButton id={e.id} label={e.label} audio={e.audio} />}
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-sm text-warn"><ShieldAlert className="size-4" aria-hidden="true" /> No disponible</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </EvidenceGallery>
             )}
           </Panel>
 
@@ -122,7 +128,7 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0">
                   <span className="block text-[1.15rem] font-bold">Historial</span>
-                  <span className="block text-sm text-ink-soft">{history.length} {history.length === 1 ? "movimiento" : "movimientos"}</span>
+                  <span className="block text-sm text-ink-soft">{histError ? "No se pudo cargar. Recarga la página." : `${history.length} ${history.length === 1 ? "movimiento" : "movimientos"}`}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-ink/15 px-3.5 py-1.5 text-sm font-semibold group-open:border-ember group-open:text-ember">
                   <span className="group-open:hidden">Ver</span>
@@ -131,22 +137,22 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
                 </span>
               </summary>
               <div className="mt-4 border-t border-crease pt-4">
-              <ol className="space-y-4">
-                {history.map((h) => (
-                  <li key={h.id} className="border-l-2 border-dashed border-crease pl-4">
-                    <p className="text-sm text-ink-soft">
-                      {fmtDate(h.created_at, true)} · {h.admin_id ? (h.admin_id === admin.userId ? "Tú" : "Administrador") : "Sistema"}
-                    </p>
-                    <p className="font-semibold">
-                      {ACTION_LABEL[h.action]}
-                      {h.new_status && `: ${h.previous_status ? `${statusLabel(h.previous_status)} → ` : ""}${statusLabel(h.new_status)}`}
-                      {h.referred_to && ` a ${h.referred_to}`}
-                    </p>
-                    {h.internal_note && <p className="mt-1 text-[0.95rem] whitespace-pre-line"><span className="text-ink-soft">Interna: </span>{h.internal_note}</p>}
-                    {h.public_message && <p className="mt-1 text-[0.95rem] whitespace-pre-line"><span className="text-ink-soft">Visible en seguimiento: </span>{h.public_message}</p>}
-                  </li>
-                ))}
-              </ol>
+                <ol className="space-y-4">
+                  {history.map((h) => (
+                    <li key={h.id} className="border-l-2 border-dashed border-crease pl-4">
+                      <p className="text-sm text-ink-soft">
+                        {fmtDate(h.created_at, true)} · {h.admin_id ? (h.admin_id === admin.userId ? "Tú" : "Administrador") : "Sistema"}
+                      </p>
+                      <p className="font-semibold">
+                        {ACTION_LABEL[h.action]}
+                        {h.new_status && `: ${h.previous_status ? `${statusLabel(h.previous_status)} → ` : ""}${statusLabel(h.new_status)}`}
+                        {h.referred_to && ` a ${h.referred_to}`}
+                      </p>
+                      {h.internal_note && <p className="mt-1 text-[0.95rem] break-words whitespace-pre-line"><span className="text-ink-soft">Interna: </span>{h.internal_note}</p>}
+                      {h.public_message && <p className="mt-1 text-[0.95rem] break-words whitespace-pre-line"><span className="text-ink-soft">Visible en seguimiento: </span>{h.public_message}</p>}
+                    </li>
+                  ))}
+                </ol>
               </div>
             </details>
           </Panel>
@@ -154,8 +160,11 @@ export default async function ReportDetailPage({ params }: PageProps<"/admin/rep
 
         <div className="space-y-4">
           <Panel title="Estado">
-            <p className="-mt-2 mb-4"><StatusBadge status={r.status} /></p>
             <StatusForm reportId={r.id} status={r.status} />
+          </Panel>
+          <Panel title="Mensajes para quien reportó">
+            <p className="-mt-2 mb-4 text-sm text-ink-soft">Los lee con su código en «Consultar mi reporte». Los enviados quedan en «Historial».</p>
+            <MessageForm reportId={r.id} />
           </Panel>
           <Panel title="Datos de contacto">
             {r.has_contact ? <ContactReveal reportId={r.id} /> : <p className="text-sm text-ink-soft">Quien reportó no dejó correo.</p>}

@@ -20,6 +20,7 @@ import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { MIN_INCIDENT_DATE, fieldErrors, incidentDateSchema, limaToday, reportSchema } from "@/lib/validation";
 
 const MAX_FILES = 5;
+const GUARD = -1; // history entry before the first step
 // Kept apart from pictures: a pictures-only field opens the gallery on phones.
 const ACCEPT_AUDIO = "audio/*,.opus,.ogg,.m4a,.amr";
 const ACCEPT = EVIDENCE_MIME.join(","); // as MIME types, iPhones convert HEIC photos to JPG
@@ -109,7 +110,9 @@ export function ReportWizard() {
   const serverErrorRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
   const maxStep = useRef(0); // furthest step reached, so "forward" never skips ahead
+  const guarded = useRef(false); // there is an extra history entry before the first step
   const jump = useRef<"edit" | "back" | null>(null); // a history jump we started and are waiting for
+  const leaving = useRef(false); // the person accepted to leave the page
   const showError = useRef(false);
   const sending = useRef(false);
   const today = useMemo(() => limaToday(), []);
@@ -117,7 +120,7 @@ export function ReportWizard() {
 
   const dirty = !result && (form.description.length > 0 || form.category !== "" || form.contactValue !== "" || files.length > 0);
   const uploading = uploads.some((u) => u.status === "queued" || u.status === "uploading");
-  useLeaveGuard(dirty || (!!result && (!codeSaved || uploading)), result ? LEAVE_CODE : LEAVE_REPORT);
+  useLeaveGuard(dirty || (!!result && (!codeSaved || uploading)), result ? LEAVE_CODE : LEAVE_REPORT, leaving);
 
   // Each step is one browser-history entry, so the phone's back gesture returns
   // to the previous step instead of leaving and losing the report. Only the step
@@ -126,15 +129,65 @@ export function ReportWizard() {
     window.history.replaceState({ ...window.history.state, reportStep: 0 }, "");
   }, []);
 
+  // Going back from the first step does not trigger `beforeunload` when it leads
+  // to another page of the site. Once there is something to lose, an extra entry
+  // before that step gives the chance to ask.
+  useEffect(() => {
+    if (!dirty || guarded.current) return;
+    guarded.current = true;
+    window.history.replaceState({ ...window.history.state, reportStep: GUARD }, "");
+    window.history.pushState({ reportStep: 0 }, "");
+  }, [dirty]);
+
   useEffect(() => {
     const path = window.location.pathname;
+    let stuck: ReturnType<typeof setTimeout> | undefined;
+    // One entry at a time: a reload leaves old entries of this same page behind,
+    // and a jump longer than the history is ignored by the browser.
+    const stay = () => {
+      leaving.current = false;
+      if (!result && window.history.state?.reportStep === GUARD) {
+        jump.current = "back";
+        window.history.forward();
+      }
+    };
+    const leave = () => {
+      leaving.current = true;
+      clearTimeout(stuck);
+      stuck = setTimeout(stay, 400); // still here: the tab has nothing before this page
+      window.history.back();
+    };
+    // On its way to another site, however slow that one is.
+    const onUnload = () => clearTimeout(stuck);
+    // Back from that site with the page kept in memory by the browser.
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted && leaving.current) stay();
+    };
     const onPop = (e: PopStateEvent) => {
       if (window.location.pathname !== path) return;
+      if (leaving.current) return leave();
       const target = Math.min(Number(e.state?.reportStep) || 0, maxStep.current);
       if (result) {
         // The code is shown once: leave only if it was saved or on purpose.
-        if (codeSaved || window.confirm(LEAVE_CODE)) window.history.go(-(target + 1));
+        if (codeSaved || window.confirm(LEAVE_CODE)) leave();
         else window.history.pushState({ reportStep: target + 1 }, "");
+        return;
+      }
+      // Editing from the summary: "back" returns to the summary. "Forward" may
+      // have reached it already, and a jump of 0 would reload the page.
+      const review = STEPS.length - 1;
+      if (fromReview && jump.current === null && target !== review) {
+        jump.current = "back";
+        window.history.go(review - target);
+        return;
+      }
+      if (target === GUARD) {
+        if (!dirty || window.confirm(LEAVE_REPORT)) {
+          leave();
+        } else {
+          jump.current = "back";
+          window.history.forward();
+        }
         return;
       }
       setFromReview(jump.current === "edit");
@@ -143,8 +196,15 @@ export function ReportWizard() {
       setStep(target);
     };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [result, codeSaved]);
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      clearTimeout(stuck);
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [result, codeSaved, fromReview, dirty]);
 
   useEffect(() => {
     if (firstRender.current) {
@@ -257,13 +317,15 @@ export function ReportWizard() {
   }
 
   async function uploadAll(code: string, queue: Attachment[]) {
-    setUploads(queue.map((a) => ({ ...a, status: "queued" })));
+    // A retry sends only some of them; the ones already received stay listed.
+    const labels = new Set(queue.map((a) => a.label));
+    setUploads((u) => (u.length ? u.map((s) => (labels.has(s.label) ? { ...s, status: "queued", message: undefined } : s)) : queue.map((a) => ({ ...a, status: "queued" }))));
     let nextIndex = 0;
     async function worker() {
       while (nextIndex < queue.length) await uploadOne(nextIndex++);
     }
     async function uploadOne(i: number) {
-      setUploads((u) => u.map((s, j) => (j === i ? { ...s, status: "uploading" } : s)));
+      setUploads((u) => u.map((s) => (s.label === queue[i].label ? { ...s, status: "uploading" } : s)));
       const body = new FormData();
       body.set("code", code);
       body.set("file", queue[i].file, queue[i].label); // the real name stays on the device
@@ -277,7 +339,7 @@ export function ReportWizard() {
       } catch {
         message = "Sin conexión. Puedes reintentar.";
       }
-      setUploads((u) => u.map((s, j) => (j === i ? { ...s, status, message } : s)));
+      setUploads((u) => u.map((s) => (s.label === queue[i].label ? { ...s, status, message } : s)));
     }
     // Two at a time: one travels while the server cleans the other.
     await Promise.all([worker(), worker()]);
@@ -293,11 +355,14 @@ export function ReportWizard() {
   }
 
   async function submit() {
-    if (sending.current) return; // a second tap can land before the button disables
+    if (sending.current || preparing) return; // a second tap can land before the button disables
     setServerError(undefined);
     const parsed = reportSchema.safeParse(toPayload(form));
-    if (!parsed.success) {
-      showErrors(fieldErrors(parsed.error));
+    const problems = parsed.success ? {} : fieldErrors(parsed.error);
+    // toPayload() leaves out a half-typed date: say so instead of losing it.
+    if (dateTextToIso(form.incidentDate) === null) problems.incidentDate = "Fecha incompleta.";
+    if (Object.keys(problems).length) {
+      showErrors(problems);
       return;
     }
     sending.current = true;
@@ -315,10 +380,11 @@ export function ReportWizard() {
         return;
       }
       const r = json as Result;
+      if (!r.trackingCode) throw new Error("incomplete answer");
       setResult(r);
       if (files.length) await uploadAll(r.trackingCode, labelled(files));
     } catch {
-      setServerError("No hay conexión. Tu reporte no se envió; revisa tu internet e inténtalo otra vez.");
+      setServerError("No pudimos confirmar el envío. Revisa tu internet e inténtalo otra vez: si tu reporte llega repetido, no pasa nada.");
     } finally {
       sending.current = false;
       setSubmitting(false);
@@ -335,7 +401,7 @@ export function ReportWizard() {
   const describedBy = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="note paper note-long anim-unfold note-on-paper px-5 pt-8 pb-8 sm:px-10 sm:pt-10 sm:pb-10">
+    <div className="note paper on-paper note-long anim-unfold note-on-paper px-5 pt-8 pb-8 sm:px-10 sm:pt-10 sm:pb-10">
       <Stepper step={step} />
 
       <div className="mt-6 sm:mt-10">
@@ -345,6 +411,7 @@ export function ReportWizard() {
       </div>
 
       <form
+        autoComplete="off" // or the browser restores a chosen option that React does not know about
         ref={formRef}
         className="mt-5 sm:mt-7"
         noValidate
@@ -472,7 +539,7 @@ export function ReportWizard() {
                     {isAudio(f) ? <AudioLines className="size-5 shrink-0 text-ember" aria-hidden="true" /> : <ImageIcon className="size-5 shrink-0 text-ember" aria-hidden="true" />}
                     <span className="min-w-0 flex-1 truncate">{f.name}</span>
                     <span className="tabular shrink-0 text-sm text-ink-faint">{(f.size / 1048576).toFixed(1)} MB</span>
-                    <button type="button" onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="-my-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-ink/6 hover:text-bad" aria-label={`Quitar ${f.name}`}>
+                    <button type="button" disabled={!!preparing} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="disabled:opacity-40 -my-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-ink/6 hover:text-bad" aria-label={`Quitar ${f.name}`}>
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
                   </li>
@@ -557,7 +624,7 @@ export function ReportWizard() {
               {fromReview ? "Guardar y volver a revisar" : "Continuar"} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
           ) : (
-            <Button type="submit" size="lg" loading={submitting} className="flex-1 px-3 sm:flex-none sm:px-7">
+            <Button type="submit" size="lg" loading={submitting} disabled={submitting || !!preparing} className="flex-1 px-3 sm:flex-none sm:px-7">
               {!submitting && <Lock className="size-4" aria-hidden="true" />} {submitting ? "Enviando…" : "Enviar reporte"}
             </Button>
           )}
@@ -704,13 +771,13 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
 
   return (
     <div className="mx-auto max-w-xl">
-      <div className="note paper anim-land px-6 pt-10 pb-8 sm:px-10 [--tilt:1deg]">
+      <div className="note paper on-paper anim-land px-6 pt-10 pb-8 sm:px-10 [--tilt:1deg]">
         <Spark className="absolute -top-4 left-8 size-8" animated />
         <h1 ref={headingRef} tabIndex={-1} className="text-[2rem] leading-[1.05] font-extrabold outline-none sm:text-[2.4rem]">
           Tu experiencia ha sido recibida.
         </h1>
         <p className="mt-3 text-[1.05rem] leading-relaxed text-ink-soft">
-          Guarda tu código privado para consultar el estado de tu reporte. Solo lo verás esta vez.
+          Guarda tu código privado: solo lo verás esta vez. Funciona hasta un año, salvo que el equipo lo anule antes. Vuelve a consultar de vez en cuando con él, porque ahí verás las novedades.
         </p>
 
         <div className="mt-6 rounded-2xl border-2 border-ink bg-paper p-5">
@@ -743,7 +810,7 @@ function Receipt({ result, uploads, onRetry, onSaved, headingRef }: {
             <ul className="mt-2 space-y-1.5 text-[0.95rem]" aria-live="polite">
               {uploads.map((u, i) => (
                 <li key={i} className="flex items-start gap-2">
-                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", u.status === "done" ? "bg-ok" : u.status === "failed" ? "bg-bad" : "animate-pulse bg-warn")} aria-hidden="true" />
+                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", u.status === "done" ? "bg-ok" : u.status === "failed" ? "bg-bad" : "animate-pulse bg-warn motion-reduce:animate-none")} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="break-all">{u.file.name}</span>
                     <span className="text-ink-soft"> — {u.status === "done" ? "recibido" : u.status === "failed" ? u.message : "subiendo…"}</span>

@@ -1,12 +1,16 @@
-import { FieldBone, PanelBone, Skeleton, TitleBone } from "@/components/skeleton";
+import { Bone, FieldBone, Skeleton, TitleBone } from "@/components/skeleton";
 
 export default function SettingsLoading() {
   return (
     <Skeleton>
       <TitleBone />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
-        <PanelBone><div className="space-y-6">{[0, 1, 2, 3, 4].map((i) => <FieldBone key={i} />)}</div></PanelBone>
-        <PanelBone lines={4} />
+      <div className="max-w-3xl">
+        <div className="space-y-6 rounded-2xl border-2 border-crease bg-white/60 p-5 sm:p-6">
+          <Bone className="w-44" />
+          <div className="grid gap-2 sm:grid-cols-2">{[0, 1].map((i) => <Bone key={i} className="h-20 w-full rounded-xl" />)}</div>
+          <Bone className="ml-auto h-11 w-28 rounded-full" />
+          {[0, 1].map((i) => <FieldBone key={i} />)}
+        </div>
       </div>
     </Skeleton>
   );

@@ -4,8 +4,12 @@ import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout, FieldError, Input, Label, Select } from "@/components/ui/field";
 import { submitKeepingValues } from "@/lib/keep-values";
+import { safely } from "@/lib/safely";
 import { ROLE_LABELS, type AdminRole } from "@/lib/domain";
 import { inviteAdminAction, updateAdminAction, type ActionState } from "../../actions";
+
+const inviteAdmin = safely(inviteAdminAction);
+const updateAdmin = safely(updateAdminAction);
 
 function Result({ state }: { state: ActionState }) {
   if (!state.message) return null;
@@ -13,7 +17,7 @@ function Result({ state }: { state: ActionState }) {
 }
 
 export function InviteForm() {
-  const [state, action, pending] = useActionState(inviteAdminAction, {});
+  const [state, action, pending] = useActionState(inviteAdmin, {});
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -44,7 +48,7 @@ export function InviteForm() {
 export function ProfileRow({ userId, email, displayName, role, active, isSelf, meta, idPrefix = "p" }: {
   userId: string; email: string; displayName: string | null; role: AdminRole; active: boolean; isSelf: boolean; meta: string; idPrefix?: string;
 }) {
-  const [state, action, pending] = useActionState(updateAdminAction, {});
+  const [state, action, pending] = useActionState(updateAdmin, {});
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -28,6 +28,9 @@ export const STATUSES = [
   { value: "RESOLVED", label: "Revisado", public: "El equipo terminó de revisar tu reporte. Si tienes información nueva, puedes enviar otro." },
 ] as const;
 
+/** Not a status: the list filter for reports past the review deadline. */
+export const LATE_FILTER = "LATE";
+
 export type ReportStatus = (typeof STATUSES)[number]["value"];
 export const STATUS_VALUES = STATUSES.map((s) => s.value) as [ReportStatus, ...ReportStatus[]];
 

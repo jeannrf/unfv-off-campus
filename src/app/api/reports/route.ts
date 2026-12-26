@@ -1,6 +1,7 @@
 import { ConfigError, serverConfig } from "@/lib/env";
 import { NOT_CONFIGURED, isSameOrigin, jsonError, jsonOk } from "@/lib/http";
 import { allow, limiterKey } from "@/lib/rate-limit";
+import { intakeState } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/server";
 import { encryptContact, generateReference, generateTrackingCode, hashTrackingCode } from "@/lib/tokens";
 import { fieldErrors, reportSchema } from "@/lib/validation";
@@ -41,6 +42,10 @@ export async function POST(request: Request) {
 
   const service = createServiceClient();
   try {
+    // Someone may have opened the form before the pause.
+    if (!(await intakeState(service)).open) {
+      return jsonError(503, "La recepción de reportes está en pausa. Tu reporte no se envió. Si quieres conservar lo que escribiste, cópialo antes de salir.", { code: "paused" });
+    }
     if (!(await allow(service, "submit", limiterKey(request, cfg.rateLimitSecret)))) {
       return jsonError(429, "Recibimos varios reportes desde esta conexión. Espera un momento e inténtalo otra vez.");
     }

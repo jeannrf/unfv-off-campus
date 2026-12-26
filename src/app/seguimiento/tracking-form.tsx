@@ -31,6 +31,7 @@ export function TrackingForm() {
 
   async function lookup(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return; // Enter ignores the disabled button
     setError(undefined);
     setReport(null);
     const typed = code.replace(/[\s-]/g, "").length;
@@ -146,13 +147,14 @@ function Result({ report, innerRef }: { report: Tracking; innerRef: React.RefObj
       </div>
 
       <h3 className="mt-8 text-[1.25rem] font-bold">Mensajes del equipo</h3>
+      <p className="mt-1 text-ink-soft">Vuelve a consultar de vez en cuando: aquí verás las novedades.</p>
       {report.messages.length === 0 ? (
         <p className="mt-2 text-ink-soft">Aún no hay mensajes.</p>
       ) : (
         <ul className="mt-3 space-y-3">
           {report.messages.map((m, i) => (
             <li key={i} className="rounded-xl bg-paper-2 px-4 py-3">
-              <p className="text-[1rem] leading-relaxed whitespace-pre-line">{m.message}</p>
+              <p className="text-[1rem] leading-relaxed break-words whitespace-pre-line">{m.message}</p>
               <p className="mt-1 text-sm text-ink-faint">{fmt(m.created_at)}</p>
             </li>
           ))}

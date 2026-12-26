@@ -18,7 +18,10 @@ export default function ReportLoading() {
         </div>
         <div className="space-y-4">
           <PanelBone>
-            <div className="space-y-5"><FieldBone /><FieldBone /><Bone className="h-11 w-40 rounded-full" /></div>
+            <div className="space-y-5"><Bone className="h-6 w-24 rounded-full" /><Bone className="h-11 w-48 rounded-full" /></div>
+          </PanelBone>
+          <PanelBone>
+            <div className="space-y-5"><FieldBone /><Bone className="h-11 w-40 rounded-full" /></div>
           </PanelBone>
         </div>
       </div>

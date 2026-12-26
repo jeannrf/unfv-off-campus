@@ -7,7 +7,7 @@ import { serverConfig } from "@/lib/env";
 import { createServiceClient, createSessionClient } from "@/lib/supabase/server";
 import { decryptContact } from "@/lib/tokens";
 import {
-  fieldErrors, inviteSchema, profileUpdateSchema, settingSchema, statusChangeSchema,
+  fieldErrors, intakeSchema, inviteSchema, messageSchema, profileUpdateSchema, settingSchema, statusChangeSchema,
 } from "@/lib/validation";
 
 export type ActionState = { ok?: boolean; message?: string; fields?: Record<string, string> };
@@ -16,7 +16,8 @@ const DENIED: ActionState = { ok: false, message: "Tu sesión expiró o no tiene
 
 function str(form: FormData, key: string) {
   const v = form.get(key);
-  return typeof v === "string" ? v : undefined;
+  // Browsers send a line break as two characters; the field counted one.
+  return typeof v === "string" ? v.replace(/\r\n/g, "\n") : undefined;
 }
 
 export async function changeStatusAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -26,7 +27,6 @@ export async function changeStatusAction(_: ActionState, form: FormData): Promis
     reportId: str(form, "reportId"),
     newStatus: str(form, "newStatus"),
     internalNote: str(form, "internalNote"),
-    publicMessage: str(form, "publicMessage"),
   });
   if (!parsed.success) return { ok: false, message: "Revisa los campos.", fields: fieldErrors(parsed.error) };
   const d = parsed.data;
@@ -34,11 +34,28 @@ export async function changeStatusAction(_: ActionState, form: FormData): Promis
     p_report_id: d.reportId,
     p_new_status: d.newStatus,
     p_internal_note: d.internalNote ?? null,
-    p_public_message: d.publicMessage ?? null,
+    p_public_message: null,
   });
   if (error) return { ok: false, message: adminErrorMessage(error) };
   revalidatePath(`/admin/reports/${d.reportId}`);
   return { ok: true, message: "Estado actualizado." };
+}
+
+/** Shown to the reporter in /seguimiento. It never changes the status. */
+export async function sendMessageAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await adminForAction();
+  if (!admin) return DENIED;
+  const parsed = messageSchema.safeParse({ reportId: str(form, "reportId"), publicMessage: str(form, "publicMessage") });
+  if (!parsed.success) return { ok: false, fields: fieldErrors(parsed.error) };
+  const { error } = await admin.supabase.rpc("admin_add_note", {
+    p_report_id: parsed.data.reportId,
+    p_kind: "follow_up",
+    p_internal_note: null,
+    p_public_message: parsed.data.publicMessage,
+  });
+  if (error) return { ok: false, message: adminErrorMessage(error) };
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  return { ok: true, message: "Mensaje enviado." };
 }
 
 /** Decrypts the contact on demand; the database call writes the audit row. */
@@ -53,7 +70,7 @@ export async function revealContactAction(reportId: string): Promise<{ ok: boole
     const row = data as { contact_type: string; encrypted_value: string };
     return { ok: true, type: row.contact_type, value: decryptContact(row.encrypted_value, serverConfig().contactKey) };
   } catch {
-    return { ok: false, message: "No se pudo descifrar el contacto. Revisa CONTACT_ENCRYPTION_KEY." };
+    return { ok: false, message: "No se pudo descifrar el contacto. Avisa a quien administra el sistema." };
   }
 }
 
@@ -140,11 +157,22 @@ export async function updateAdminAction(_: ActionState, form: FormData): Promise
   return { ok: true, message: "Perfil actualizado." };
 }
 
+export async function setIntakeAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await adminForAction(["super_admin"]);
+  if (!admin) return DENIED;
+  const parsed = intakeSchema.safeParse({ open: str(form, "open"), message: str(form, "message") ?? "" });
+  if (!parsed.success) return { ok: false, message: "No se guardó. Revisa el mensaje de la pausa.", fields: fieldErrors(parsed.error) };
+  const { error } = await admin.supabase.rpc("admin_set_intake", { p_open: parsed.data.open, p_message: parsed.data.message });
+  if (error) return { ok: false, message: adminErrorMessage(error) };
+  revalidatePath("/admin/settings");
+  return { ok: true, message: parsed.data.open ? "La recepción está abierta." : "La recepción está en pausa." };
+}
+
 export async function updateSettingAction(_: ActionState, form: FormData): Promise<ActionState> {
-  const admin = await adminForAction();
+  const admin = await adminForAction(["super_admin"]);
   if (!admin) return DENIED;
   const parsed = settingSchema.safeParse({ key: str(form, "key"), value: str(form, "value") });
-  if (!parsed.success) return { ok: false, message: "Valor no válido (1 a 3650)." };
+  if (!parsed.success) return { ok: false, message: fieldErrors(parsed.error).value ?? "Valor no válido." };
   const { error } = await admin.supabase.rpc("admin_update_setting", { p_key: parsed.data.key, p_value: parsed.data.value });
   if (error) return { ok: false, message: adminErrorMessage(error) };
   revalidatePath("/admin/settings");

@@ -8,29 +8,29 @@ web
 
 ## Stack
 
-Pinned by the brief: Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui-style components + Lucide icons; Supabase (Postgres, Auth with MFA, private Storage); Zod validation; GitHub Actions CI; Vercel deploy. No Supabase project exists yet (confirmed 2026-12-10): the code ships the schema, migrations and `.env.example`, and every backend action fails honestly until credentials are configured.
+Pinned by the brief: Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui-style components + Lucide icons; Supabase (Postgres, Auth with Google sign-in, private Storage); Zod validation; GitHub Actions CI; Vercel deploy. At kickoff (2026-12-10) no Supabase project existed. The code ships the schema, migrations and `.env.example`, and every backend action fails honestly while credentials are missing.
 
 ## Users
 
 Primary: students of the Universidad Nacional Federico Villarreal (UNFV, Lima, Peru), often reaching the site from a phone, sometimes right after something unpleasant happened on campus, wary of being identified and unsure whether reporting is worth it. Their job: tell what happened safely, attach proof if they have it, and later check whether anyone is acting on it.
 
-Secondary: authorized administrators in three roles (student_admin, institutional_admin, super_admin) who review, route and close reports in a private panel.
+Secondary: authorized administrators in two roles (student_admin, super_admin) who review reports and message reporters in a private panel. Only super_admin manages accounts, the audit log and the settings.
 
 ## Product Purpose
 
-OFF CAMPUS is a private intake-and-tracking system for confidential reports about harassment, abuse of authority, discrimination, psychological mistreatment, academic irregularities and inappropriate conduct at UNFV. Success: a student can submit a report (anonymous or confidential) in a few minutes on a phone, receives a private tracking code, and can later see its status; authorized admins manage every report through a documented, audited lifecycle.
+OFF CAMPUS is a private intake-and-tracking system for confidential reports about harassment, abuse of authority, inappropriate conduct and other situations at UNFV. Success: a student can submit a report (anonymous or confidential) in a few minutes on a phone, receives a private tracking code, and can later see its status; authorized admins manage every report through a documented, audited lifecycle.
 
 ## Positioning
 
-It is not a social network, confession wall or public feed: nothing a student sends is ever shown publicly. No account is needed to report; anonymous mode collects no identity at all; contact data, when given, lives apart from the testimony and only senior roles can see it.
+It is not a social network, confession wall or public feed: nothing a student sends is ever shown publicly. No account is needed to report; a report without a contact e-mail is anonymous and asks for no identity data, though its text, pictures or voices may still identify someone; contact data, when given, is encrypted and lives apart from the testimony. Any active administrator can see it, and every read is audited.
 
 ## Operating Context
 
-Reports move through RECEIVED → UNDER_REVIEW → NEEDS_INFORMATION → REFERRED → RESOLVED → CLOSED. Students check status with a one-time-shown private code. Admins sign in with MFA. Evidence files are quarantined until scanned and only downloadable via short-lived signed URLs.
+Every report starts UNDER_REVIEW («En revisión») and ends RESOLVED («Revisado»); it can be reopened. Students check status with a private code shown once and valid for 365 days. Admins sign in with Google. Pictures are re-encoded and audio is checked frame by frame before being stored; admins view files through the server or download them via 60-second signed URLs. A super_admin can pause the intake; reports already sent can still be tracked. Reports under review with no news for a set number of days are marked as late.
 
 ## Capabilities and Constraints
 
-- Public routes: `/`, `/reportar`, `/seguimiento`, `/privacidad`, `/ayuda`. Admin routes under `/admin/*`.
+- Public routes: `/`, `/reportar`, `/seguimiento`, `/privacidad`, `/terminos`, `/ayuda`. Admin routes under `/admin/*`.
 - Never promise absolute anonymity; infrastructure logs exist.
 - No analytics or external notifications carrying testimony or personal data.
 - No invented phones, emails or institutional channels.

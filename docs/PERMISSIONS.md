@@ -11,13 +11,13 @@ Los roles viven en `admin_profiles` y se verifican **en la base de datos** en ca
 | Ver metadatos y descargar evidencias analizadas (auditado) | ✓ | ✓ |
 | Ver datos de contacto (auditado) | ✓ | ✓ |
 | Cambiar estado (En revisión ↔ Revisado) | ✓ | ✓ |
-| Observación interna y mensaje a quien reportó (al cambiar el estado) | ✓ | ✓ |
+| Enviar mensajes a quien reportó (en cualquier estado) y nota interna al cambiar el estado | ✓ | ✓ |
 | Revocar código de seguimiento | ✓ | ✓ |
-| Ver historial de gestión | ✓ | ✓ |
+| Ver historial de gestión, con notas internas y mensajes (no se audita) | ✓ | ✓ |
 | Ver auditoría | ✗ | ✓ |
 | Autorizar correos de administradores y asignar roles | ✗ | ✓ |
 | Desactivar administradores | ✗ | ✓ |
-| Modificar configuración | ✓ | ✓ |
+| Modificar configuración (recepción, plazo de atención, conservación) | ✗ | ✓ |
 | Modificar su propio perfil o rol | ✗ | ✗ |
 
 Notas:

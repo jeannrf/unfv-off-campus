@@ -2,7 +2,7 @@
 
 **Lo que el campus no cuenta.**
 
-Plataforma privada para que la comunidad de la Universidad Nacional Federico Villarreal (UNFV) reporte acoso, abuso de autoridad, discriminación, maltrato psicológico, irregularidades académicas y otras situaciones, de forma **anónima** o **confidencial**, con un **código privado de seguimiento**. Los reportes nunca se publican: solo los leen administradores autorizados uno por uno, que entran con su cuenta de Google.
+Plataforma privada para que la comunidad de la Universidad Nacional Federico Villarreal (UNFV) reporte acoso, abuso de autoridad, conductas inapropiadas y otras situaciones, de forma **anónima** o **confidencial**, con un **código privado de seguimiento**. Los reportes nunca se publican: solo los leen administradores autorizados uno por uno, que entran con su cuenta de Google.
 
 > Proyecto estudiantil. No es un canal oficial de la UNFV.
 
@@ -28,7 +28,7 @@ Sin variables de Supabase, el sitio público funciona y los envíos responden co
 | `npm run build` / `npm start` | Compilación y servidor de producción |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Genera tipos de rutas y ejecuta `tsc` |
-| `npm test` | Pruebas unitarias (tokens, cifrado, validación, archivos, endpoints) |
+| `npm test` | Pruebas unitarias (tokens, cifrado, validación, recepción en pausa, archivos, endpoints) |
 | `npm run test:db` | Levanta Postgres 16 en Docker y prueba migraciones, RLS y permisos |
 
 ## Estructura

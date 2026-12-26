@@ -47,7 +47,8 @@ export const reportSchema = z
         z
           .string()
           .trim()
-          .min(30, "Cuéntanos un poco más: al menos 30 caracteres.")
+          // Counted like Postgres does: an emoji is one character, not two.
+          .refine((s) => [...s].length >= 30, "Cuéntanos un poco más: al menos 30 caracteres.")
           .max(10000, "Máximo 10 000 caracteres."),
       ),
     location: optionalText(200),
@@ -62,7 +63,7 @@ export const reportSchema = z
     truthful: z.literal(true, { error: "Debes confirmar la declaración." }),
   })
   .superRefine((val, ctx) => {
-    if (val.category === "other" && (!val.categoryDetail || val.categoryDetail.length < 3)) {
+    if (val.category === "other" && (!val.categoryDetail || [...val.categoryDetail].length < 3)) {
       ctx.addIssue({ code: "custom", path: ["categoryDetail"], message: "Cuéntanos en pocas palabras de qué se trata." });
     }
     if (val.submissionType === "anonymous" && val.contact) {
@@ -85,7 +86,11 @@ export const statusChangeSchema = z.object({
   reportId: z.uuid(),
   newStatus: z.enum(STATUS_VALUES),
   internalNote: optionalText(4000),
-  publicMessage: optionalText(600),
+});
+
+export const messageSchema = z.object({
+  reportId: z.uuid(),
+  publicMessage: z.string().trim().min(1, "Escribe el mensaje.").max(600, "Máximo 600 caracteres."),
 });
 
 export const inviteSchema = z.object({
@@ -100,17 +105,32 @@ export const profileUpdateSchema = z.object({
   active: z.boolean(),
 });
 
-export const SETTING_KEYS = [
-  "tracking_token_days",
-  "evidence_max_files",
-  "evidence_max_mb",
-  "evidence_upload_window_minutes",
-  "retention_closed_days",
-] as const;
+/** Numbers a super_admin can change. The other values in app_settings are fixed. */
+export const SETTING_KEYS = ["review_days", "retention_closed_days"] as const;
+
+/**
+ * Allowed range of each setting; app.setting_range() enforces the same one.
+ * The 90-day minimum is there because the purge is irreversible.
+ */
+export const SETTING_LIMITS: Record<(typeof SETTING_KEYS)[number], { min: number; max: number }> = {
+  review_days: { min: 1, max: 90 },
+  retention_closed_days: { min: 90, max: 3650 },
+};
+
+export const MAX_INTAKE_MESSAGE = 300;
+
+/** Mirrors admin_set_intake(). */
+export const intakeSchema = z.object({
+  open: z.enum(["true", "false"]).transform((v) => v === "true"),
+  message: z.string().trim().max(MAX_INTAKE_MESSAGE, `Máximo ${MAX_INTAKE_MESSAGE} caracteres.`),
+});
 
 export const settingSchema = z.object({
   key: z.enum(SETTING_KEYS),
-  value: z.coerce.number().int().min(1).max(3650),
+  value: z.coerce.number().int(),
+}).superRefine(({ key, value }, ctx) => {
+  const { min, max } = SETTING_LIMITS[key];
+  if (value < min || value > max) ctx.addIssue({ code: "custom", path: ["value"], message: `Escribe un número entero entre ${min} y ${max}.` });
 });
 
 /** Flattens zod issues into { "path.to.field": "message" } for forms. */

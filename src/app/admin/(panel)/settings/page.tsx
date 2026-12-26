@@ -1,45 +1,47 @@
 import type { Metadata } from "next";
 import { PageTitle, Panel } from "@/components/admin-ui";
+import { Callout } from "@/components/ui/field";
 import { requireAdmin } from "@/lib/auth";
-import { ROLE_LABELS } from "@/lib/domain";
+import { DEFAULT_PAUSE_MESSAGE } from "@/lib/settings";
+import { SETTING_KEYS, SETTING_LIMITS } from "@/lib/validation";
+import { IntakeForm } from "./intake-form";
 import { SettingRow } from "./setting-row";
 
 export const metadata: Metadata = { title: "Configuración" };
 
-const META: Record<string, { label: string; unit: string; help: string }> = {
-  tracking_token_days: { label: "Vigencia del código de seguimiento", unit: "días", help: "Se aplica a los reportes nuevos." },
-  evidence_max_files: { label: "Archivos por reporte", unit: "archivos", help: "Máximo de imágenes y audios que se pueden adjuntar." },
-  evidence_max_mb: { label: "Tamaño máximo por archivo", unit: "MB", help: "Las fotos y los audios se reducen solos antes de enviarse. El servidor nunca acepta más de 4 MB (límite de la plataforma)." },
-  evidence_upload_window_minutes: { label: "Plazo para adjuntar archivos", unit: "minutos", help: "Tiempo tras el envío durante el que el código permite subir evidencias." },
-  retention_closed_days: { label: "Conservación de reportes revisados", unit: "días", help: "Se cuenta desde la última actualización del reporte. Después se eliminan definitivamente con sus evidencias." },
+const META: Record<(typeof SETTING_KEYS)[number], { label: string; unit: string; help: string; confirmLower?: string }> = {
+  review_days: { label: "Plazo de atención", unit: "días", help: "Entre 1 y 90. Un reporte en revisión que pase más días sin cambio de estado ni mensajes se marca como «Atrasado»." },
+  retention_closed_days: { label: "Conservación de reportes revisados", unit: "días", help: "Entre 90 días y 10 años (3650) desde la última actualización del reporte. Después se eliminan definitivamente con sus evidencias.", confirmLower: "Al reducir este plazo, los reportes revisados que ya lo superen se eliminarán la próxima madrugada con sus evidencias. No se pueden recuperar. ¿Guardar?" },
 };
 
 export default async function SettingsPage() {
-  const admin = await requireAdmin();
-  const { data } = await admin.supabase.from("app_settings").select("key, value, updated_at").order("key");
-  const rows = (data ?? []) as { key: string; value: number; updated_at: string }[];
+  const admin = await requireAdmin(["super_admin"]);
+  const { data, error } = await admin.supabase.from("app_settings").select("key, value");
+  const values = new Map(((data ?? []) as { key: string; value: unknown }[]).map((r) => [r.key, r.value]));
 
   return (
     <>
       <PageTitle title="Configuración" />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
-        <Panel title="Plataforma">
-          <ul className="divide-y divide-crease">
-            {rows.filter((r) => META[r.key]).map((r) => (
-              <li key={r.key} className="py-4">
-                <SettingRow settingKey={r.key} value={Number(r.value)} {...META[r.key]} />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-        <Panel title="Tu cuenta">
-          <dl className="space-y-3 text-[0.95rem]">
-            <div><dt className="text-sm text-ink-soft">Correo</dt><dd className="break-words">{admin.email}</dd></div>
-            <div><dt className="text-sm text-ink-soft">Rol</dt><dd>{ROLE_LABELS[admin.role]}</dd></div>
-            <div><dt className="text-sm text-ink-soft">Inicio de sesión</dt><dd>Solo con Google, para correos autorizados</dd></div>
-          </dl>
-        </Panel>
-      </div>
+      {error ? (
+        <Callout tone="bad">No se pudo cargar la configuración.</Callout>
+      ) : (
+        <div className="max-w-3xl">
+          <Panel className="py-1 sm:py-2">
+            <ul className="divide-y divide-crease">
+              {values.has("intake_open") && (
+                <li className="py-4">
+                  <IntakeForm open={values.get("intake_open") !== false} message={String(values.get("intake_message") ?? "")} fallback={DEFAULT_PAUSE_MESSAGE} />
+                </li>
+              )}
+              {SETTING_KEYS.filter((key) => values.has(key)).map((key) => (
+                <li key={key} className="py-4">
+                  <SettingRow settingKey={key} value={Number(values.get(key))} {...SETTING_LIMITS[key]} {...META[key]} />
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      )}
     </>
   );
 }

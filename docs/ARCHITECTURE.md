@@ -17,7 +17,7 @@ Navegador ──► Vercel (Next.js)
 ## Dos caminos de acceso a datos
 
 1. **Público (sin cuenta).** Los route handlers validan con Zod, verifican el `Origin` (CSRF), aplican límites de solicitudes y llaman a funciones de base de datos que **solo `service_role` puede ejecutar** (`submit_report`, `tracking_status`, `register_evidence`). La clave anónima pública no tiene permiso sobre ninguna tabla ni función: aunque alguien la extraiga del navegador, no puede leer ni escribir nada.
-2. **Administrativo.** El panel usa la sesión del administrador (cookies de Supabase). Postgres decide: las políticas RLS y cada función `admin_*` comprueban que el usuario tenga un perfil **activo**, una sesión **iniciada con Google** (`amr` = `oauth`) y el **rol** adecuado, y registran la auditoría. El servidor de Next.js repite la comprobación (`requireAdmin`) antes de renderizar, pero no es la única barrera.
+2. **Administrativo.** El panel usa la sesión del administrador (cookies de Supabase). Postgres decide: las políticas RLS y cada función `admin_*` comprueban que el usuario tenga un perfil **activo**, una sesión **iniciada con Google** (`amr` = `oauth`) y el **rol** adecuado; las que leen datos sensibles o modifican algo registran la auditoría. El servidor de Next.js repite la comprobación (`requireAdmin`) antes de renderizar, pero no es la única barrera.
 
 ## Decisiones técnicas
 
@@ -28,7 +28,7 @@ Navegador ──► Vercel (Next.js)
 | Testimonio y contacto fuera de `SELECT` directo | Solo accesibles vía `admin_get_report` / `admin_get_contact`, que auditan cada lectura. Un admin no puede leerlos «en silencio» con la API REST. |
 | Contacto cifrado en la app (AES-256-GCM) | La clave vive fuera de la base de datos; un volcado de la BD no expone contactos. |
 | Código de seguimiento = HMAC con pepper | La BD solo guarda la huella; el código (125 bits) no se deduce del UUID ni de la referencia. |
-| Evidencias en un archivo por solicitud, ≤ 4 MB | Límite de 4,5 MB del cuerpo en Vercel Functions. El código privado autoriza la subida durante una ventana configurable (60 min). |
+| Evidencias en un archivo por solicitud, ≤ 4 MB | Límite de 4,5 MB del cuerpo en Vercel Functions. El código privado autoriza la subida durante una ventana fija de 60 minutos. |
 | Evidencias: solo imágenes, recodificadas con `sharp` | Una copia nueva hecha de los píxeles no arrastra malware ni metadatos, así que no hace falta un antivirus (se retiró ClamAV el 24/12/2026). A cambio no se guarda el original ni se aceptan PDF ni videos. |
 | Audios: el navegador los convierte a MP3 de voz (`src/lib/compress-audio.ts`) | Pesan unos 0,24 MB por minuto y pierden sus metadatos sin necesitar `ffmpeg` en el servidor, que solo acepta ese formato exacto, trama por trama. |
 | Límite de solicitudes en Postgres con HMAC diario de la IP | No se guarda la IP; las claves no se pueden vincular entre días. |
